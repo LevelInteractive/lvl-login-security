@@ -55,25 +55,21 @@ class ProfileTwoFactorLink {
 		$configured = $this->policy->is_configured( $user );
 		?>
 		<h2 id="lvl-ls-two-factor"><?php esc_html_e( 'Two-factor authentication', 'lvl-login-security' ); ?></h2>
-		<table class="form-table" role="presentation">
-			<tr>
-				<th scope="row"><?php esc_html_e( 'Status', 'lvl-login-security' ); ?></th>
-				<td>
-					<p><?php echo esc_html( $this->policy->state( $user )->label() ); ?></p>
-					<p>
-						<a class="button" href="<?php echo esc_url( $this->setup->url() ); ?>">
-							<?php
-							echo esc_html(
-								$configured
-									? __( 'Edit two-factor authentication', 'lvl-login-security' )
-									: __( 'Set up two-factor authentication', 'lvl-login-security' )
-							);
-							?>
-						</a>
-					</p>
-				</td>
-			</tr>
-		</table>
+		<p>
+			<strong><?php esc_html_e( 'Status:', 'lvl-login-security' ); ?></strong>
+			<?php echo esc_html( $this->policy->state( $user )->label() ); ?>
+		</p>
+		<p>
+			<a class="button" href="<?php echo esc_url( $this->setup->url() ); ?>">
+				<?php
+				echo esc_html(
+					$configured
+						? __( 'Edit two-factor authentication', 'lvl-login-security' )
+						: __( 'Set up two-factor authentication', 'lvl-login-security' )
+				);
+				?>
+			</a>
+		</p>
 		<?php
 	}
 }
