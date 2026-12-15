@@ -180,32 +180,35 @@ class AdminPage {
 			wp_die( esc_html__( 'You do not have permission to access this page.', 'lvl-login-security' ) );
 		}
 
-		$settings   = $this->settings->all();
-		$stats      = $this->stats->collect();
-		$ip_sources = $this->client_ip->detect_all();
-		$duration   = $this->split_duration( $settings['lockout_duration'] );
+		$settings       = $this->settings->all();
+		$stats          = $this->stats->collect();
+		$ip_sources     = $this->client_ip->detect_all();
+		$duration       = $this->split_duration( $settings['lockout_duration'], array( 1440, 60 ) );
+		$grace          = $this->split_duration( $settings['two_factor_grace_period'], array( 24 ) );
+		$two_factor_url = admin_url( 'users.php?page=lvl-login-security-2fa' );
 
 		require $this->path . 'templates/admin-page.php';
 	}
 
 	/**
-	 * Express minutes in the largest whole unit, for the duration field.
+	 * Express a duration in the largest whole unit, for number + unit fields.
 	 *
-	 * @param int $minutes Duration in minutes.
-	 * @return array{value: int, unit: int} Unit is the number of minutes per unit.
+	 * @param int   $amount Duration in the base unit (minutes or hours).
+	 * @param int[] $units  Larger units, largest first, as multiples of the base unit.
+	 * @return array{value: int, unit: int} Unit is the number of base units per unit.
 	 */
-	private function split_duration( int $minutes ): array {
-		foreach ( array( 1440, 60 ) as $unit ) {
-			if ( 0 === $minutes % $unit ) {
+	private function split_duration( int $amount, array $units ): array {
+		foreach ( $units as $unit ) {
+			if ( $amount > 0 && 0 === $amount % $unit ) {
 				return array(
-					'value' => intdiv( $minutes, $unit ),
+					'value' => intdiv( $amount, $unit ),
 					'unit'  => $unit,
 				);
 			}
 		}
 
 		return array(
-			'value' => $minutes,
+			'value' => $amount,
 			'unit'  => 1,
 		);
 	}

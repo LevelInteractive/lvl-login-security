@@ -41,7 +41,7 @@ class Settings {
 	/**
 	 * All settings, with defaults applied.
 	 *
-	 * @return array{max_attempts: int, attempt_window: int, lockout_duration: int, block_unknown_users: bool, ip_source: string}
+	 * @return array<string, mixed>
 	 */
 	public function all(): array {
 		if ( null === $this->cache ) {
@@ -85,6 +85,54 @@ class Settings {
 	 */
 	public function ip_source(): string {
 		return $this->all()['ip_source'];
+	}
+
+	/**
+	 * Whether XML-RPC is turned off.
+	 */
+	public function disable_xmlrpc(): bool {
+		return $this->all()['disable_xmlrpc'];
+	}
+
+	/**
+	 * Whether two-factor authentication is required for editors and above.
+	 */
+	public function two_factor_required(): bool {
+		return $this->all()['two_factor_required'];
+	}
+
+	/**
+	 * Whether a two-factor method is enabled.
+	 *
+	 * @param string $method "totp", "email" or "backup_codes".
+	 */
+	public function two_factor_method_enabled( string $method ): bool {
+		return (bool) ( $this->all()[ 'two_factor_' . $method ] ?? false );
+	}
+
+	/**
+	 * Grace period in seconds (0 = none).
+	 */
+	public function two_factor_grace_seconds(): int {
+		return $this->all()['two_factor_grace_period'] * HOUR_IN_SECONDS;
+	}
+
+	/**
+	 * What happens to users who haven't set up 2FA when the grace period ends.
+	 *
+	 * @return string One of the SettingsSanitizer::AFTER_GRACE_* constants.
+	 */
+	public function two_factor_after_grace(): string {
+		return $this->all()['two_factor_after_grace'];
+	}
+
+	/**
+	 * How long "remember this device" lasts, in seconds (0 when the option is off).
+	 */
+	public function two_factor_remember_seconds(): int {
+		return $this->all()['two_factor_remember_device']
+			? $this->all()['two_factor_remember_days'] * DAY_IN_SECONDS
+			: 0;
 	}
 
 	/**

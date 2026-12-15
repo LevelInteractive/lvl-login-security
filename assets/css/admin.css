@@ -386,6 +386,20 @@
 	min-width: 0;
 }
 
+.lvl-ls-field__row--inline {
+	align-items: center;
+}
+
+.lvl-ls-field__row--inline .lvl-ls-input:not(.lvl-ls-input--select) {
+	flex: 0 0 120px;
+}
+
+.lvl-ls-stack {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
 .lvl-ls-field__help {
 	margin: 0;
 	font-size: 12px;

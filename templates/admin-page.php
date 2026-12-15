@@ -4,10 +4,12 @@
  *
  * @package Level\LoginSecurity
  *
- * @var array{max_attempts: int, attempt_window: int, lockout_duration: int, block_unknown_users: bool, ip_source: string} $settings
+ * @var array<string, mixed> $settings
  * @var array{active: int, permanent: int, last_24h: int, whitelisted: int, current_ip: string, current_ip_whitelisted: bool} $stats
  * @var array<string, string|null> $ip_sources
  * @var array{value: int, unit: int} $duration
+ * @var array{value: int, unit: int} $grace
+ * @var string $two_factor_url
  */
 
 declare(strict_types=1);
@@ -60,10 +62,42 @@ $duration_units = array(
 	1440 => __( 'days', 'lvl-login-security' ),
 );
 
+$method_labels = array(
+	'two_factor_totp'         => array(
+		__( 'Authenticator app', 'lvl-login-security' ),
+		__( 'Codes from Google Authenticator, Microsoft Authenticator, 1Password and similar apps. The most secure option.', 'lvl-login-security' ),
+	),
+	'two_factor_email'        => array(
+		__( 'Email', 'lvl-login-security' ),
+		__( 'A code is emailed at each login. Needs reliable email delivery (SMTP).', 'lvl-login-security' ),
+	),
+	'two_factor_backup_codes' => array(
+		__( 'Backup codes', 'lvl-login-security' ),
+		__( 'Ten single-use codes for when the user can\'t get their usual code.', 'lvl-login-security' ),
+	),
+);
+
+$after_grace_labels = array(
+	'block_dashboard' => array(
+		__( 'Keep them on the setup page', 'lvl-login-security' ),
+		__( 'They can log in, but every dashboard page sends them to two-factor setup until it\'s done.', 'lvl-login-security' ),
+	),
+	'block_login'     => array(
+		__( 'Block their login', 'lvl-login-security' ),
+		__( 'They can\'t log in until an administrator unblocks them from the Users screen. After that they must set up two-factor before using the dashboard.', 'lvl-login-security' ),
+	),
+);
+
+$grace_units = array(
+	1  => __( 'hours', 'lvl-login-security' ),
+	24 => __( 'days', 'lvl-login-security' ),
+);
+
 $tab_items = array(
-	'lockouts'  => __( 'Lockouts', 'lvl-login-security' ),
-	'whitelist' => __( 'Whitelist', 'lvl-login-security' ),
-	'settings'  => __( 'Settings', 'lvl-login-security' ),
+	'lockouts'   => __( 'Lockouts', 'lvl-login-security' ),
+	'whitelist'  => __( 'Whitelist', 'lvl-login-security' ),
+	'settings'   => __( 'Settings', 'lvl-login-security' ),
+	'two-factor' => __( 'Two-factor', 'lvl-login-security' ),
 );
 ?>
 <div class="wrap lvl-ls" data-lvl-ls-app>
@@ -257,9 +291,9 @@ $tab_items = array(
 					<div class="lvl-ls-field">
 						<label class="lvl-ls-field__label" for="lvl-ls-duration-value"><?php esc_html_e( 'Lockout duration', 'lvl-login-security' ); ?></label>
 						<div class="lvl-ls-field__row">
-							<input type="number" id="lvl-ls-duration-value" name="lockout_duration_value" class="lvl-ls-input lvl-ls-input--number" min="1" required value="<?php echo esc_attr( (string) $duration['value'] ); ?>">
+							<input type="number" id="lvl-ls-duration-value" name="lockout_duration__value" class="lvl-ls-input lvl-ls-input--number" min="1" required value="<?php echo esc_attr( (string) $duration['value'] ); ?>">
 							<label class="screen-reader-text" for="lvl-ls-duration-unit"><?php esc_html_e( 'Duration unit', 'lvl-login-security' ); ?></label>
-							<select id="lvl-ls-duration-unit" name="lockout_duration_unit" class="lvl-ls-input lvl-ls-input--select">
+							<select id="lvl-ls-duration-unit" name="lockout_duration__unit" class="lvl-ls-input lvl-ls-input--select">
 								<?php foreach ( $duration_units as $minutes => $unit_label ) : ?>
 									<option value="<?php echo esc_attr( (string) $minutes ); ?>" <?php selected( $duration['unit'], $minutes ); ?>><?php echo esc_html( $unit_label ); ?></option>
 								<?php endforeach; ?>
@@ -289,6 +323,23 @@ $tab_items = array(
 
 			<div class="lvl-ls-card">
 				<div class="lvl-ls-card__header">
+					<h2 class="lvl-ls-card__title"><?php esc_html_e( 'XML-RPC', 'lvl-login-security' ); ?></h2>
+					<p class="lvl-ls-card__description"><?php esc_html_e( 'XML-RPC accepts a password on every request and can\'t ask for a two-factor code, so attackers use it to get around both.', 'lvl-login-security' ); ?></p>
+				</div>
+				<div class="lvl-ls-card__body">
+					<label class="lvl-ls-toggle">
+						<input type="checkbox" class="lvl-ls-toggle__input" name="disable_xmlrpc" value="1" <?php checked( $settings['disable_xmlrpc'] ); ?>>
+						<span class="lvl-ls-toggle__track" aria-hidden="true"><span class="lvl-ls-toggle__thumb"></span></span>
+						<span class="lvl-ls-toggle__text">
+							<strong><?php esc_html_e( 'Disable XML-RPC', 'lvl-login-security' ); ?></strong>
+							<span class="lvl-ls-field__help"><?php esc_html_e( 'Also turns off pingbacks. Leave XML-RPC on only if the site uses Jetpack or another service that needs it.', 'lvl-login-security' ); ?></span>
+						</span>
+					</label>
+				</div>
+			</div>
+
+			<div class="lvl-ls-card">
+				<div class="lvl-ls-card__header">
 					<h2 class="lvl-ls-card__title"><?php esc_html_e( 'IP address detection', 'lvl-login-security' ); ?></h2>
 					<p class="lvl-ls-card__description"><?php esc_html_e( 'Where to read the visitor\'s IP from. Only choose a proxy header if your site is behind that proxy, because visitors can forge these headers otherwise.', 'lvl-login-security' ); ?></p>
 				</div>
@@ -311,6 +362,110 @@ $tab_items = array(
 							</label>
 						<?php endforeach; ?>
 					</fieldset>
+				</div>
+			</div>
+
+			<div class="lvl-ls-settings__footer">
+				<button type="submit" class="lvl-ls-button lvl-ls-button--primary"><?php esc_html_e( 'Save settings', 'lvl-login-security' ); ?></button>
+			</div>
+		</form>
+	</section>
+
+	<?php /* ---------------------------------------------------------------- Two-factor */ ?>
+	<section class="lvl-ls-panel" id="lvl-ls-panel-two-factor" role="tabpanel" aria-labelledby="lvl-ls-tab-two-factor" data-panel="two-factor" hidden>
+		<form class="lvl-ls-settings" data-settings-form novalidate>
+			<div class="lvl-ls-card">
+				<div class="lvl-ls-card__header">
+					<h2 class="lvl-ls-card__title"><?php esc_html_e( 'Two-factor authentication', 'lvl-login-security' ); ?></h2>
+					<p class="lvl-ls-card__description">
+						<?php esc_html_e( 'After their password, users enter a one-time code. Each user sets it up under Users → Two-Factor.', 'lvl-login-security' ); ?>
+						<a href="<?php echo esc_url( $two_factor_url ); ?>"><?php esc_html_e( 'Set up yours', 'lvl-login-security' ); ?></a>
+					</p>
+				</div>
+				<div class="lvl-ls-card__body">
+					<label class="lvl-ls-toggle">
+						<input type="checkbox" class="lvl-ls-toggle__input" name="two_factor_required" value="1" <?php checked( $settings['two_factor_required'] ); ?>>
+						<span class="lvl-ls-toggle__track" aria-hidden="true"><span class="lvl-ls-toggle__thumb"></span></span>
+						<span class="lvl-ls-toggle__text">
+							<strong><?php esc_html_e( 'Require two-factor authentication for editors and above', 'lvl-login-security' ); ?></strong>
+							<span class="lvl-ls-field__help"><?php esc_html_e( 'Applies to anyone who can edit other people\'s posts: editors, administrators and similar roles such as shop managers. Other users can still turn it on for themselves.', 'lvl-login-security' ); ?></span>
+						</span>
+					</label>
+				</div>
+			</div>
+
+			<div class="lvl-ls-card">
+				<div class="lvl-ls-card__header">
+					<h2 class="lvl-ls-card__title"><?php esc_html_e( 'Methods', 'lvl-login-security' ); ?></h2>
+					<p class="lvl-ls-card__description"><?php esc_html_e( 'How users can receive their code. At least one of authenticator app or email stays on.', 'lvl-login-security' ); ?></p>
+				</div>
+				<div class="lvl-ls-card__body lvl-ls-stack">
+					<?php foreach ( $method_labels as $method_key => [ $method_label, $method_help ] ) : ?>
+						<label class="lvl-ls-toggle">
+							<input type="checkbox" class="lvl-ls-toggle__input" name="<?php echo esc_attr( $method_key ); ?>" value="1" <?php checked( $settings[ $method_key ] ); ?>>
+							<span class="lvl-ls-toggle__track" aria-hidden="true"><span class="lvl-ls-toggle__thumb"></span></span>
+							<span class="lvl-ls-toggle__text">
+								<strong><?php echo esc_html( $method_label ); ?></strong>
+								<span class="lvl-ls-field__help"><?php echo esc_html( $method_help ); ?></span>
+							</span>
+						</label>
+					<?php endforeach; ?>
+				</div>
+			</div>
+
+			<div class="lvl-ls-card">
+				<div class="lvl-ls-card__header">
+					<h2 class="lvl-ls-card__title"><?php esc_html_e( 'Grace period', 'lvl-login-security' ); ?></h2>
+					<p class="lvl-ls-card__description"><?php esc_html_e( 'How long users who need two-factor have to set it up, counted from their first login after it becomes required.', 'lvl-login-security' ); ?></p>
+				</div>
+				<div class="lvl-ls-card__body">
+					<div class="lvl-ls-field">
+						<label class="lvl-ls-field__label" for="lvl-ls-grace-value"><?php esc_html_e( 'Grace period', 'lvl-login-security' ); ?></label>
+						<div class="lvl-ls-field__row lvl-ls-field__row--inline">
+							<input type="number" id="lvl-ls-grace-value" name="two_factor_grace_period__value" class="lvl-ls-input lvl-ls-input--number" min="0" required value="<?php echo esc_attr( (string) $grace['value'] ); ?>">
+							<label class="screen-reader-text" for="lvl-ls-grace-unit"><?php esc_html_e( 'Grace period unit', 'lvl-login-security' ); ?></label>
+							<select id="lvl-ls-grace-unit" name="two_factor_grace_period__unit" class="lvl-ls-input lvl-ls-input--select">
+								<?php foreach ( $grace_units as $hours => $unit_label ) : ?>
+									<option value="<?php echo esc_attr( (string) $hours ); ?>" <?php selected( $grace['unit'], $hours ); ?>><?php echo esc_html( $unit_label ); ?></option>
+								<?php endforeach; ?>
+							</select>
+						</div>
+						<p class="lvl-ls-field__help"><?php esc_html_e( 'Use 0 to require setup at the next login. Up to one year.', 'lvl-login-security' ); ?></p>
+					</div>
+
+					<fieldset class="lvl-ls-choices">
+						<legend class="lvl-ls-field__label"><?php esc_html_e( 'When the grace period ends without two-factor set up', 'lvl-login-security' ); ?></legend>
+						<?php foreach ( $after_grace_labels as $after_grace => [ $after_label, $after_help ] ) : ?>
+							<label class="lvl-ls-choice">
+								<input type="radio" class="lvl-ls-choice__input" name="two_factor_after_grace" value="<?php echo esc_attr( $after_grace ); ?>" <?php checked( $settings['two_factor_after_grace'], $after_grace ); ?>>
+								<span class="lvl-ls-choice__body">
+									<span class="lvl-ls-choice__title"><?php echo esc_html( $after_label ); ?></span>
+									<span class="lvl-ls-choice__help"><?php echo esc_html( $after_help ); ?></span>
+								</span>
+							</label>
+						<?php endforeach; ?>
+					</fieldset>
+				</div>
+			</div>
+
+			<div class="lvl-ls-card">
+				<div class="lvl-ls-card__header">
+					<h2 class="lvl-ls-card__title"><?php esc_html_e( 'Remember this device', 'lvl-login-security' ); ?></h2>
+					<p class="lvl-ls-card__description"><?php esc_html_e( 'Lets users skip the code on a browser they trust. Users can forget their devices from their two-factor page, and resetting a user\'s two-factor forgets theirs.', 'lvl-login-security' ); ?></p>
+				</div>
+				<div class="lvl-ls-card__body lvl-ls-card__body--grid">
+					<label class="lvl-ls-toggle">
+						<input type="checkbox" class="lvl-ls-toggle__input" name="two_factor_remember_device" value="1" <?php checked( $settings['two_factor_remember_device'] ); ?>>
+						<span class="lvl-ls-toggle__track" aria-hidden="true"><span class="lvl-ls-toggle__thumb"></span></span>
+						<span class="lvl-ls-toggle__text">
+							<strong><?php esc_html_e( 'Offer "Remember this device"', 'lvl-login-security' ); ?></strong>
+							<span class="lvl-ls-field__help"><?php esc_html_e( 'Shown as a checkbox on the code screen.', 'lvl-login-security' ); ?></span>
+						</span>
+					</label>
+					<div class="lvl-ls-field">
+						<label class="lvl-ls-field__label" for="lvl-ls-remember-days"><?php esc_html_e( 'Remember for (days)', 'lvl-login-security' ); ?></label>
+						<input type="number" id="lvl-ls-remember-days" name="two_factor_remember_days" class="lvl-ls-input lvl-ls-input--number" min="1" max="365" required value="<?php echo esc_attr( (string) $settings['two_factor_remember_days'] ); ?>">
+					</div>
 				</div>
 			</div>
 

@@ -52,7 +52,7 @@ final class SettingsSanitizerTest extends TestCase {
 
 		$clean = $this->sanitizer->sanitize( array( 'max_attempts' => '10' ), $current );
 
-		$this->assertSame( array_merge( $current, array( 'max_attempts' => 10 ) ), $clean );
+		$this->assertSame( array_merge( SettingsSanitizer::DEFAULTS, $current, array( 'max_attempts' => 10 ) ), $clean );
 	}
 
 	public function test_booleans(): void {
@@ -66,6 +66,33 @@ final class SettingsSanitizerTest extends TestCase {
 		$clean = $this->sanitizer->sanitize( array( 'ip_source' => 'HTTP_X_EVIL' ) );
 
 		$this->assertSame( 'REMOTE_ADDR', $clean['ip_source'] );
+	}
+
+	public function test_two_factor_choices_and_bounds(): void {
+		$clean = $this->sanitizer->sanitize(
+			array(
+				'two_factor_after_grace'   => 'block_login',
+				'two_factor_grace_period'  => -1,
+				'two_factor_remember_days' => 999,
+			)
+		);
+
+		$this->assertSame( 'block_login', $clean['two_factor_after_grace'] );
+		$this->assertSame( 0, $clean['two_factor_grace_period'] );
+		$this->assertSame( 365, $clean['two_factor_remember_days'] );
+		$this->assertSame( 'block_dashboard', $this->sanitizer->sanitize( array( 'two_factor_after_grace' => 'nope' ) )['two_factor_after_grace'] );
+	}
+
+	public function test_keeps_at_least_one_code_method(): void {
+		$clean = $this->sanitizer->sanitize(
+			array(
+				'two_factor_totp'  => false,
+				'two_factor_email' => false,
+			)
+		);
+
+		$this->assertTrue( $clean['two_factor_totp'] );
+		$this->assertFalse( $clean['two_factor_email'] );
 	}
 
 	public function test_drops_unknown_keys(): void {

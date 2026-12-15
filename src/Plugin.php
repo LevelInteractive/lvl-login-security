@@ -13,6 +13,7 @@ use Level\LoginSecurity\Admin\AdminPage;
 use Level\LoginSecurity\Auth\LockoutMessage;
 use Level\LoginSecurity\Auth\LockoutScreen;
 use Level\LoginSecurity\Auth\LoginGuard;
+use Level\LoginSecurity\Auth\XmlRpcBlocker;
 use Level\LoginSecurity\Cron\Cleanup;
 use Level\LoginSecurity\Database\Schema;
 use Level\LoginSecurity\Lockout\AttemptRepository;
@@ -75,6 +76,7 @@ class Plugin {
 		$components = array(
 			new LoginGuard( $service, $client_ip, $message ),
 			new LockoutScreen( $service, $client_ip, $message ),
+			new XmlRpcBlocker( $settings ),
 			new Cleanup( $lockouts, $attempts, $clock ),
 			new SettingsController( $settings ),
 			new LockoutsController( $service, $lockouts, $client_ip, $clock ),
