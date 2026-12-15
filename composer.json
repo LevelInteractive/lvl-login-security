@@ -1,0 +1,44 @@
+{
+	"name": "level/lvl-login-security",
+	"description": "Brute force protection, lockouts, permanent blocks and an IP whitelist for the WordPress login.",
+	"type": "wordpress-plugin",
+	"license": "GPL-2.0-or-later",
+	"require": {
+		"php": ">=8.3"
+	},
+	"require-dev": {
+		"dealerdirect/phpcodesniffer-composer-installer": "^1.0",
+		"phpcompatibility/phpcompatibility-wp": "^2.1",
+		"phpunit/phpunit": "^11.5",
+		"wp-coding-standards/wpcs": "^3.1"
+	},
+	"autoload": {
+		"psr-4": {
+			"Level\\LoginSecurity\\": "src/"
+		}
+	},
+	"autoload-dev": {
+		"psr-4": {
+			"Level\\LoginSecurity\\Tests\\": "tests/"
+		}
+	},
+	"config": {
+		"platform": {
+			"php": "8.3.0"
+		},
+		"optimize-autoloader": true,
+		"sort-packages": true,
+		"allow-plugins": {
+			"dealerdirect/phpcodesniffer-composer-installer": true
+		}
+	},
+	"scripts": {
+		"lint": "phpcs",
+		"lint:fix": "phpcbf",
+		"test": "phpunit",
+		"check": [
+			"@lint",
+			"@test"
+		]
+	}
+}

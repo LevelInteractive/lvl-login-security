@@ -1,0 +1,67 @@
+<?php
+/**
+ * Translatable strings used by the admin JavaScript.
+ *
+ * @package Level\LoginSecurity
+ */
+
+declare(strict_types=1);
+
+namespace Level\LoginSecurity\Admin;
+
+// If this file is called directly, abort.
+if ( ! defined( 'WPINC' ) ) {
+	die;
+}
+
+/**
+ * Script modules can't use wp.i18n, so strings are translated here and passed as data.
+ * Placeholders use %s and are filled in by the JS.
+ */
+class Strings {
+
+	/**
+	 * All strings, keyed for the JS.
+	 *
+	 * @return array<string, string>
+	 */
+	public function all(): array {
+		return array(
+			'permanent'          => __( 'Permanent', 'lvl-login-security' ),
+			'expired'            => __( 'Expired', 'lvl-login-security' ),
+			'noLockouts'         => __( 'No lockouts to show.', 'lvl-login-security' ),
+			'noWhitelist'        => __( 'No whitelisted IPs yet.', 'lvl-login-security' ),
+			/* translators: 1: current page, 2: total pages. */
+			'pageOf'             => __( 'Page %1$s of %2$s', 'lvl-login-security' ),
+			'cancel'             => __( 'Cancel', 'lvl-login-security' ),
+			'unlockTitle'        => __( 'Unlock this IP?', 'lvl-login-security' ),
+			/* translators: %s: IP address. */
+			'unlockBody'         => __( '%s will be able to try logging in again, and its failed attempt count is reset.', 'lvl-login-security' ),
+			'unlockConfirm'      => __( 'Unlock', 'lvl-login-security' ),
+			'permanentTitle'     => __( 'Block this IP permanently?', 'lvl-login-security' ),
+			/* translators: %s: IP address. */
+			'permanentBody'      => __( '%s will stay blocked from logging in until you unlock it.', 'lvl-login-security' ),
+			'permanentConfirm'   => __( 'Make permanent', 'lvl-login-security' ),
+			'whitelistTitle'     => __( 'Whitelist this IP?', 'lvl-login-security' ),
+			/* translators: %s: IP address. */
+			'whitelistBody'      => __( '%s will be unlocked and never locked out again.', 'lvl-login-security' ),
+			'whitelistConfirm'   => __( 'Whitelist', 'lvl-login-security' ),
+			'unwhitelistTitle'   => __( 'Remove from whitelist?', 'lvl-login-security' ),
+			/* translators: %s: IP address or range. */
+			'unwhitelistBody'    => __( '%s will be subject to lockouts again.', 'lvl-login-security' ),
+			'unwhitelistConfirm' => __( 'Remove', 'lvl-login-security' ),
+			/* translators: %s: IP address or range. */
+			'unlocked'           => __( '%s unlocked.', 'lvl-login-security' ),
+			/* translators: %s: IP address or range. */
+			'madePermanent'      => __( '%s is now permanently blocked.', 'lvl-login-security' ),
+			/* translators: %s: IP address or range. */
+			'blocked'            => __( '%s permanently blocked.', 'lvl-login-security' ),
+			/* translators: %s: IP address or range. */
+			'whitelisted'        => __( '%s added to the whitelist.', 'lvl-login-security' ),
+			/* translators: %s: IP address or range. */
+			'unwhitelisted'      => __( '%s removed from the whitelist.', 'lvl-login-security' ),
+			'settingsSaved'      => __( 'Settings saved.', 'lvl-login-security' ),
+			'genericError'       => __( 'Something went wrong. Please try again.', 'lvl-login-security' ),
+		);
+	}
+}

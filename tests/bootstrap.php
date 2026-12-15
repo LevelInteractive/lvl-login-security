@@ -1,0 +1,36 @@
+<?php
+/**
+ * Unit test bootstrap. Tests cover the WordPress-independent classes, so only a
+ * handful of constants and functions are stubbed.
+ *
+ * @package Level\LoginSecurity
+ */
+
+declare(strict_types=1);
+
+define( 'WPINC', 'wp-includes' );
+define( 'MINUTE_IN_SECONDS', 60 );
+define( 'HOUR_IN_SECONDS', 3600 );
+define( 'DAY_IN_SECONDS', 86400 );
+
+/**
+ * Translation stub.
+ *
+ * @param string $text   Text.
+ * @param string $domain Text domain.
+ */
+function __( string $text, string $domain = 'default' ): string { // phpcs:ignore
+	return $text;
+}
+
+/**
+ * Records actions so tests can assert on them.
+ *
+ * @param string $hook_name Hook.
+ * @param mixed  ...$args   Arguments.
+ */
+function do_action( string $hook_name, ...$args ): void { // phpcs:ignore
+	$GLOBALS['lvl_login_security_test_actions'][] = array( $hook_name, $args );
+}
+
+require dirname( __DIR__ ) . '/vendor/autoload.php';
