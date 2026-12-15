@@ -13,6 +13,7 @@ use Level\LoginSecurity\Lockout\LockoutStats;
 use Level\LoginSecurity\Network\ClientIp;
 use Level\LoginSecurity\Rest\RestController;
 use Level\LoginSecurity\Settings\Settings;
+use Level\LoginSecurity\TwoFactor\SetupLink;
 
 // If this file is called directly, abort.
 if ( ! defined( 'WPINC' ) ) {
@@ -35,26 +36,25 @@ class AdminPage {
 	private const CAPABILITY = 'manage_options';
 
 	/**
-	 * ID of the entry script module.
+	 * Entry script module name.
 	 */
-	private const ENTRY_MODULE = '@lvl-login-security/admin';
+	private const ENTRY_MODULE = 'admin';
 
 	/**
-	 * Script modules: ID suffix => [file, dependency ID suffixes].
-	 * Registered with versions so WordPress's import map busts caches on update.
+	 * Script modules: name => [path under assets/, dependency names].
 	 */
 	private const MODULES = array(
-		'api-client'      => array( 'ApiClient.js', array() ),
-		'formatter'       => array( 'Formatter.js', array() ),
-		'toaster'         => array( 'Toaster.js', array() ),
-		'confirm-dialog'  => array( 'ConfirmDialog.js', array() ),
-		'tabs'            => array( 'Tabs.js', array() ),
-		'stats-panel'     => array( 'StatsPanel.js', array() ),
-		'settings-panel'  => array( 'SettingsPanel.js', array() ),
-		'lockouts-panel'  => array( 'LockoutsPanel.js', array() ),
-		'whitelist-panel' => array( 'WhitelistPanel.js', array() ),
+		'api-client'      => array( 'js/ApiClient.js', array() ),
+		'formatter'       => array( 'js/Formatter.js', array() ),
+		'toaster'         => array( 'js/Toaster.js', array() ),
+		'confirm-dialog'  => array( 'js/ConfirmDialog.js', array() ),
+		'tabs'            => array( 'js/Tabs.js', array() ),
+		'stats-panel'     => array( 'js/StatsPanel.js', array() ),
+		'settings-panel'  => array( 'js/SettingsPanel.js', array() ),
+		'lockouts-panel'  => array( 'js/LockoutsPanel.js', array() ),
+		'whitelist-panel' => array( 'js/WhitelistPanel.js', array() ),
 		'admin'           => array(
-			'admin.js',
+			'js/admin.js',
 			array( 'api-client', 'formatter', 'toaster', 'confirm-dialog', 'tabs', 'stats-panel', 'settings-panel', 'lockouts-panel', 'whitelist-panel' ),
 		),
 	);
@@ -69,18 +69,22 @@ class AdminPage {
 	/**
 	 * Constructor.
 	 *
-	 * @param Settings     $settings  Plugin settings.
-	 * @param LockoutStats $stats     Dashboard figures.
-	 * @param ClientIp     $client_ip Current client IP.
-	 * @param string       $url       Plugin base URL.
-	 * @param string       $path      Plugin base path.
-	 * @param string       $version   Plugin version (asset cache busting).
-	 * @param string       $basename  Plugin basename (action links).
+	 * @param Settings      $settings  Plugin settings.
+	 * @param LockoutStats  $stats     Dashboard figures.
+	 * @param ClientIp      $client_ip Current client IP.
+	 * @param SetupLink     $setup     Two-factor setup page.
+	 * @param ScriptModules $modules  Script module loader.
+	 * @param string        $url       Plugin base URL.
+	 * @param string        $path      Plugin base path.
+	 * @param string        $version   Plugin version (asset cache busting).
+	 * @param string        $basename  Plugin basename (action links).
 	 */
 	public function __construct(
 		private readonly Settings $settings,
 		private readonly LockoutStats $stats,
 		private readonly ClientIp $client_ip,
+		private readonly SetupLink $setup,
+		private readonly ScriptModules $modules,
 		private readonly string $url,
 		private readonly string $path,
 		private readonly string $version,
@@ -93,7 +97,7 @@ class AdminPage {
 	public function register(): void {
 		add_action( 'admin_menu', array( $this, 'add_menu' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
-		add_filter( 'script_module_data_' . self::ENTRY_MODULE, array( $this, 'module_data' ) );
+		add_filter( 'script_module_data_' . ScriptModules::PREFIX . self::ENTRY_MODULE, array( $this, 'module_data' ) );
 		add_filter( 'plugin_action_links_' . $this->basename, array( $this, 'action_links' ) );
 	}
 
@@ -124,16 +128,7 @@ class AdminPage {
 
 		wp_enqueue_style( 'lvl-login-security-admin', $this->url . 'assets/css/admin.css', array(), $this->version );
 
-		foreach ( self::MODULES as $id => [ $file, $deps ] ) {
-			wp_register_script_module(
-				'@lvl-login-security/' . $id,
-				$this->url . 'assets/js/' . $file,
-				array_map( static fn ( string $dep ): string => '@lvl-login-security/' . $dep, $deps ),
-				$this->version
-			);
-		}
-
-		wp_enqueue_script_module( self::ENTRY_MODULE );
+		$this->modules->enqueue( self::ENTRY_MODULE, self::MODULES );
 	}
 
 	/**
@@ -180,32 +175,35 @@ class AdminPage {
 			wp_die( esc_html__( 'You do not have permission to access this page.', 'lvl-login-security' ) );
 		}
 
-		$settings   = $this->settings->all();
-		$stats      = $this->stats->collect();
-		$ip_sources = $this->client_ip->detect_all();
-		$duration   = $this->split_duration( $settings['lockout_duration'] );
+		$settings       = $this->settings->all();
+		$stats          = $this->stats->collect();
+		$ip_sources     = $this->client_ip->detect_all();
+		$duration       = $this->split_duration( $settings['lockout_duration'], array( 1440, 60 ) );
+		$grace          = $this->split_duration( $settings['two_factor_grace_period'], array( 24 ) );
+		$two_factor_url = $this->setup->url();
 
 		require $this->path . 'templates/admin-page.php';
 	}
 
 	/**
-	 * Express minutes in the largest whole unit, for the duration field.
+	 * Express a duration in the largest whole unit, for number + unit fields.
 	 *
-	 * @param int $minutes Duration in minutes.
-	 * @return array{value: int, unit: int} Unit is the number of minutes per unit.
+	 * @param int   $amount Duration in the base unit (minutes or hours).
+	 * @param int[] $units  Larger units, largest first, as multiples of the base unit.
+	 * @return array{value: int, unit: int} Unit is the number of base units per unit.
 	 */
-	private function split_duration( int $minutes ): array {
-		foreach ( array( 1440, 60 ) as $unit ) {
-			if ( 0 === $minutes % $unit ) {
+	private function split_duration( int $amount, array $units ): array {
+		foreach ( $units as $unit ) {
+			if ( $amount > 0 && 0 === $amount % $unit ) {
 				return array(
-					'value' => intdiv( $minutes, $unit ),
+					'value' => intdiv( $amount, $unit ),
 					'unit'  => $unit,
 				);
 			}
 		}
 
 		return array(
-			'value' => $minutes,
+			'value' => $amount,
 			'unit'  => 1,
 		);
 	}

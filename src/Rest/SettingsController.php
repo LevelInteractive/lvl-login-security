@@ -9,7 +9,6 @@ declare(strict_types=1);
 
 namespace Level\LoginSecurity\Rest;
 
-use Level\LoginSecurity\Network\IpResolver;
 use Level\LoginSecurity\Settings\Settings;
 use Level\LoginSecurity\Settings\SettingsSanitizer;
 
@@ -34,10 +33,6 @@ class SettingsController extends RestController {
 	 * Register routes.
 	 */
 	public function register_routes(): void {
-		[ $attempts_min, $attempts_max ] = SettingsSanitizer::BOUNDS['max_attempts'];
-		[ $window_min, $window_max ]     = SettingsSanitizer::BOUNDS['attempt_window'];
-		[ $duration_min, $duration_max ] = SettingsSanitizer::BOUNDS['lockout_duration'];
-
 		register_rest_route(
 			self::NAMESPACE,
 			'/settings',
@@ -51,28 +46,7 @@ class SettingsController extends RestController {
 					'methods'             => \WP_REST_Server::EDITABLE,
 					'callback'            => array( $this, 'update' ),
 					'permission_callback' => array( $this, 'can_manage' ),
-					'args'                => array(
-						'max_attempts'        => array(
-							'type'    => 'integer',
-							'minimum' => $attempts_min,
-							'maximum' => $attempts_max,
-						),
-						'attempt_window'      => array(
-							'type'    => 'integer',
-							'minimum' => $window_min,
-							'maximum' => $window_max,
-						),
-						'lockout_duration'    => array(
-							'type'    => 'integer',
-							'minimum' => $duration_min,
-							'maximum' => $duration_max,
-						),
-						'block_unknown_users' => array( 'type' => 'boolean' ),
-						'ip_source'           => array(
-							'type' => 'string',
-							'enum' => IpResolver::SOURCES,
-						),
-					),
+					'args'                => $this->update_args(),
 				),
 			)
 		);
@@ -94,5 +68,35 @@ class SettingsController extends RestController {
 		$input = array_intersect_key( $request->get_params(), SettingsSanitizer::DEFAULTS );
 
 		return $this->respond( fn (): array => $this->settings->update( $input ) );
+	}
+
+	/**
+	 * Argument schema built from the sanitizer's definitions. All arguments are optional.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private function update_args(): array {
+		$args = array();
+
+		foreach ( SettingsSanitizer::BOUNDS as $key => [ $min, $max ] ) {
+			$args[ $key ] = array(
+				'type'    => 'integer',
+				'minimum' => $min,
+				'maximum' => $max,
+			);
+		}
+
+		foreach ( SettingsSanitizer::BOOLEANS as $key ) {
+			$args[ $key ] = array( 'type' => 'boolean' );
+		}
+
+		foreach ( SettingsSanitizer::choices() as $key => $allowed ) {
+			$args[ $key ] = array(
+				'type' => 'string',
+				'enum' => $allowed,
+			);
+		}
+
+		return $args;
 	}
 }

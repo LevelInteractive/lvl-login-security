@@ -57,11 +57,15 @@ if ( root && config ) {
 		...shared,
 		panel: root.querySelector( '[data-panel="whitelist"]' ),
 		rowTemplate: root.querySelector( '[data-template="whitelist-row"]' ),
+		noteEditorTemplate: root.querySelector( '[data-template="note-editor"]' ),
 		getCurrentIp: () => stats.currentIp,
 	} );
 
 	new Tabs( root ).bind();
-	new SettingsPanel( root.querySelector( '[data-settings-form]' ), api, toaster, i18n ).bind();
+	for ( const form of root.querySelectorAll( '[data-settings-form]' ) ) {
+		new SettingsPanel( form, api, toaster, i18n ).bind();
+	}
+
 	lockouts.bind();
 	whitelist.bind();
 

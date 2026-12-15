@@ -4,7 +4,7 @@ Guidance for Claude Code when working in this repository.
 
 ## Project Overview
 
-Level Login Security (`lvl-login-security`) is a WordPress plugin that locks out IPs after failed logins, optionally blocks unknown usernames immediately, supports permanent blocks (IP or CIDR) and an IP whitelist. Requires WordPress 6.9+ and PHP 8.3+.
+Level Login Security (`lvl-login-security`) is a WordPress plugin that locks out IPs after failed logins, optionally blocks unknown usernames immediately, supports permanent blocks (IP or CIDR) and an IP whitelist, can disable XML-RPC, and adds two-factor authentication (authenticator app, email, backup codes) with an enforcement policy. Requires WordPress 6.9+ and PHP 8.3+.
 
 ## Commands
 
@@ -28,8 +28,10 @@ There is no JS/CSS build. Assets in `assets/` are served as-is.
   - `Network/`: `IpMatcher` (validation, normalization, CIDR matching), `IpResolver` (reads the client IP from `$_SERVER`), `ClientIp` (resolver + configured source).
   - `Settings/`: `Settings` (the `lvl_login_security_settings` option) and `SettingsSanitizer` (pure, unit tested).
   - `Lockout/` and `Whitelist/`: value objects (`Lockout`, `WhitelistEntry`), repositories (all SQL lives here, via `$wpdb->prepare()` with `%i` for table names), services holding the rules (`LockoutService`, `WhitelistService`).
-  - `Auth/`: `LoginGuard` (`authenticate` priority 99 and `wp_login_failed`), `LockoutScreen` (replaces the wp-login.php form for locked-out IPs), `LockoutMessage` (shared error text).
-  - `Rest/`: one controller per resource, all extending `RestController` (`manage_options` permission, maps `ValidationException` to `WP_Error`).
+  - `Auth/`: `LoginGuard` (`authenticate` priority 99 and `wp_login_failed`), `LockoutScreen` (replaces the wp-login.php form for locked-out IPs), `LockoutMessage` (shared error text), `XmlRpcBlocker`.
+  - `TwoFactor/`: `Policy` (who must use 2FA and their `TwoFactorState`), `Methods/` (`TotpMethod`, `EmailMethod`, `BackupCodes`), `Totp/` (RFC 6238), `Crypto/` (`KeyRing`, `SecretBox`), `UserState` (all `lvl_login_security_2fa_*` user meta), `LoginChallenge` (`wp_login` priority 1 + `login_form_lvl_ls_2fa`), `Enforcer` (grace notices, dashboard/REST/login blocking), `SessionBypass` (WP Engine, Level DevOps SSO, filter), `SetupService` (rules for the user's own page). Kill switch: `LVL_LOGIN_SECURITY_DISABLE_2FA`.
+  - `Admin/TwoFactorPage` (Users > Two-factor), `Admin/UsersTwoFactorColumn` (Users screen column and Reset/Unblock), `Cli/TwoFactorCommand` (`wp lvl-login-security 2fa`).
+  - `Rest/`: one controller per resource, all extending `RestController` (`manage_options` permission, maps `ValidationException` to `WP_Error`). `TwoFactorController` is the exception: any logged-in user, own account only.
   - `Admin/AdminPage`: menu page, enqueues CSS and script modules, passes config via `script_module_data_@lvl-login-security/admin`. Markup lives in `templates/admin-page.php`.
   - `Database/Schema`: dbDelta tables; bump `Schema::VERSION` when table definitions change.
   - `Update/Updater`: self-hosted updates from wordpress.level-cdn.com (same contract as Schema Foundry).
@@ -38,7 +40,8 @@ There is no JS/CSS build. Assets in `assets/` are served as-is.
 
 ## Front end
 
-- `assets/js/`: ES modules, one class per file, `#private` fields, dependencies passed in. `admin.js` is the entry point and wires everything. Each module is registered in `AdminPage::MODULES` with a bare specifier (`@lvl-login-security/...`) so the import map carries version query strings. Add new modules there.
+- `assets/js/`: ES modules, one class per file, `#private` fields, dependencies passed in. Entry points: `admin.js` (settings screen) and `two-factor.js` (user setup page). Each page lists its modules in its `MODULES` const (`AdminPage`, `TwoFactorPage`), paths relative to `assets/`; `Admin\ScriptModules` registers them with bare specifiers (`@lvl-login-security/...`) so the import map carries version query strings.
+- `assets/vendor/qrcode-generator/`: unmodified MIT library (v2.0.4), loaded as a script module by `QrCode.js`. Don't edit it; replace it to upgrade.
 - Rows are rendered by cloning `<template>` elements from the PHP template and setting `textContent`. Never use `innerHTML` with API data.
 - JS strings are translated in `Admin/Strings.php` and passed as module data.
 - `assets/css/admin.css`: plain CSS, BEM blocks prefixed `lvl-ls`, tokens as custom properties on `.lvl-ls` (Schema Foundry palette).

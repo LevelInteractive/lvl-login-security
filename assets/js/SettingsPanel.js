@@ -1,5 +1,12 @@
 /**
- * Settings form, saved over REST.
+ * A settings form saved over REST. Only the fields in this form are sent, so
+ * several forms can save different parts of the same settings.
+ *
+ * Field conventions:
+ * - checkbox            → boolean
+ * - number              → number
+ * - radio / select      → selected value
+ * - "key__value" + "key__unit" → key = value × unit (e.g. 2 hours → 120 minutes)
  */
 export class SettingsPanel {
 	#form;
@@ -27,27 +34,55 @@ export class SettingsPanel {
 		} );
 	}
 
+	/**
+	 * @return {Object} Settings keyed by name.
+	 */
+	#values() {
+		const values = {};
+		const durations = {};
+
+		for ( const field of this.#form.elements ) {
+			const name = field.name;
+
+			if ( ! name ) {
+				continue;
+			}
+
+			const [ key, part ] = name.split( '__' );
+
+			if ( part ) {
+				durations[ key ] ??= { value: 0, unit: 1 };
+				durations[ key ][ part ] = Number( field.value );
+			} else if ( field.type === 'checkbox' ) {
+				values[ key ] = field.checked;
+			} else if ( field.type === 'radio' ) {
+				if ( field.checked ) {
+					values[ key ] = field.value;
+				}
+			} else if ( field.type === 'number' ) {
+				values[ key ] = Number( field.value );
+			} else {
+				values[ key ] = field.value;
+			}
+		}
+
+		for ( const [ key, { value, unit } ] of Object.entries( durations ) ) {
+			values[ key ] = value * unit;
+		}
+
+		return values;
+	}
+
 	async #save() {
 		if ( ! this.#form.reportValidity() ) {
 			return;
 		}
 
-		const data = new FormData( this.#form );
 		const submit = this.#form.querySelector( '[type="submit"]' );
-
 		submit.disabled = true;
 
 		try {
-			await this.#api.post( 'settings', {
-				max_attempts: Number( data.get( 'max_attempts' ) ),
-				attempt_window: Number( data.get( 'attempt_window' ) ),
-				lockout_duration:
-					Number( data.get( 'lockout_duration_value' ) ) *
-					Number( data.get( 'lockout_duration_unit' ) ),
-				block_unknown_users: data.get( 'block_unknown_users' ) === '1',
-				ip_source: data.get( 'ip_source' ),
-			} );
-
+			await this.#api.post( 'settings', this.#values() );
 			this.#toaster.success( this.#i18n.settingsSaved );
 		} catch ( error ) {
 			this.#toaster.error( error.message );

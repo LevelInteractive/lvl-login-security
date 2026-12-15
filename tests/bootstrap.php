@@ -1,7 +1,7 @@
 <?php
 /**
  * Unit test bootstrap. Tests cover the WordPress-independent classes, so only a
- * handful of constants and functions are stubbed.
+ * handful of constants, functions and classes are stubbed.
  *
  * @package Level\LoginSecurity
  */
@@ -31,6 +31,48 @@ function __( string $text, string $domain = 'default' ): string { // phpcs:ignor
  */
 function do_action( string $hook_name, ...$args ): void { // phpcs:ignore
 	$GLOBALS['lvl_login_security_test_actions'][] = array( $hook_name, $args );
+}
+
+/**
+ * Filter stub: returns the value unchanged.
+ *
+ * @param string $hook_name Hook.
+ * @param mixed  $value     Value.
+ * @param mixed  ...$args   Extra arguments.
+ */
+function apply_filters( string $hook_name, $value, ...$args ) { // phpcs:ignore
+	return $value;
+}
+
+/**
+ * Capability stub: users get the capabilities listed in $user->caps.
+ *
+ * @param WP_User $user       User.
+ * @param string  $capability Capability.
+ */
+function user_can( $user, string $capability ): bool { // phpcs:ignore
+	return in_array( $capability, $user->caps, true );
+}
+
+/**
+ * Minimal WP_User stand-in.
+ */
+class WP_User { // phpcs:ignore
+
+	/**
+	 * Constructor.
+	 *
+	 * @param int      $ID         User ID.
+	 * @param string   $user_login Login.
+	 * @param string   $user_email Email.
+	 * @param string[] $caps       Capabilities.
+	 */
+	public function __construct(
+		public int $ID = 1, // phpcs:ignore WordPress.NamingConventions.ValidVariableName
+		public string $user_login = 'editor',
+		public string $user_email = 'editor@example.com',
+		public array $caps = array()
+	) {}
 }
 
 require dirname( __DIR__ ) . '/vendor/autoload.php';

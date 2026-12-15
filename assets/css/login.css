@@ -1,0 +1,31 @@
+/* Level Login Security: two-factor code form on wp-login.php. */
+
+.lvl-ls-2fa__intro {
+	margin-bottom: 16px;
+	line-height: 1.5;
+}
+
+.lvl-ls-2fa .lvl-ls-2fa__code {
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	font-size: 22px;
+	letter-spacing: 0.15em;
+}
+
+.lvl-ls-2fa__hint {
+	margin: -8px 0 16px;
+	color: #646970;
+	font-size: 12px;
+}
+
+.lvl-ls-2fa__resend {
+	clear: both;
+	padding-top: 16px;
+}
+
+.lvl-ls-2fa__nav a {
+	display: block;
+}
+
+.lvl-ls-2fa__nav a + a {
+	margin-top: 6px;
+}
