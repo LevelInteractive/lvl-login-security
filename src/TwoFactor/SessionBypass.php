@@ -65,7 +65,7 @@ class SessionBypass {
 		$user = get_user_by( 'email', sanitize_email( (string) $detail ) );
 
 		if ( $user instanceof \WP_User ) {
-			$this->mark_latest_session( $user );
+			$this->mark_latest_session( $user, __( 'Level DevOps SSO', 'lvl-login-security' ) );
 		}
 	}
 
@@ -75,6 +75,17 @@ class SessionBypass {
 	 * @param \WP_User $user User logging in.
 	 */
 	public function should_bypass_challenge( \WP_User $user ): bool {
+		return null !== $this->bypass_source( $user );
+	}
+
+	/**
+	 * Which single sign-on lets this login skip two-factor, or null for none.
+	 *
+	 * @param \WP_User $user User logging in.
+	 */
+	public function bypass_source( \WP_User $user ): ?string {
+		$wpengine = $this->is_wpengine_sign_on( $user );
+
 		/**
 		 * Filters whether a login skips two-factor authentication.
 		 *
@@ -83,15 +94,30 @@ class SessionBypass {
 		 * @param bool     $bypass Default false (true for WP Engine sign-on).
 		 * @param \WP_User $user   User logging in.
 		 */
-		return (bool) apply_filters( 'lvl_login_security_2fa_bypass', $this->is_wpengine_sign_on( $user ), $user );
+		$bypass = (bool) apply_filters( 'lvl_login_security_2fa_bypass', $wpengine, $user );
+
+		if ( ! $bypass ) {
+			return null;
+		}
+
+		return $wpengine ? __( 'WP Engine sign-on', 'lvl-login-security' ) : __( 'a custom single sign-on', 'lvl-login-security' );
 	}
 
 	/**
 	 * Mark the session created in this request as a bypass session.
 	 *
-	 * @param \WP_User $user User.
+	 * @param \WP_User $user   User.
+	 * @param string   $source Which single sign-on it was, for the activity log.
 	 */
-	public function mark_latest_session( \WP_User $user ): void {
+	public function mark_latest_session( \WP_User $user, string $source ): void {
+		/**
+		 * Fires when a single sign-on login skips two-factor.
+		 *
+		 * @param \WP_User $user   User.
+		 * @param string   $source Single sign-on name, e.g. "WP Engine sign-on".
+		 */
+		do_action( 'lvl_login_security_2fa_bypassed', $user, $source );
+
 		$latest = $this->tracker->latest( $user->ID );
 
 		if ( null === $latest ) {

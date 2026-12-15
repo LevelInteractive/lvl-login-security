@@ -165,9 +165,12 @@ class LockoutService {
 			return $this->make_permanent( $existing->id, '' === $note ? null : $note );
 		}
 
-		$id = $this->lockouts->insert( $range, '', LockoutReason::Manual, 0, true, $note, $now, null );
+		$id      = $this->lockouts->insert( $range, '', LockoutReason::Manual, 0, true, $note, $now, null );
+		$lockout = $this->lockouts->find( $id ) ?? new Lockout( $id, $range, '', LockoutReason::Manual, 0, true, $note, $now, null );
 
-		return $this->lockouts->find( $id ) ?? new Lockout( $id, $range, '', LockoutReason::Manual, 0, true, $note, $now, null );
+		$this->blocked_permanently( $lockout );
+
+		return $lockout;
 	}
 
 	/**
@@ -182,7 +185,24 @@ class LockoutService {
 
 		$this->lockouts->make_permanent( $lockout->id, $note );
 
-		return $this->find_or_fail( $id );
+		$lockout = $this->find_or_fail( $id );
+		$this->blocked_permanently( $lockout );
+
+		return $lockout;
+	}
+
+	/**
+	 * Announce a permanent block.
+	 *
+	 * @param Lockout $lockout The permanent lockout.
+	 */
+	private function blocked_permanently( Lockout $lockout ): void {
+		/**
+		 * Fires after an IP or range is permanently blocked, by hand or by flagging a lockout.
+		 *
+		 * @param Lockout $lockout The permanent lockout.
+		 */
+		do_action( 'lvl_login_security_blocked_permanently', $lockout );
 	}
 
 	/**
@@ -196,6 +216,13 @@ class LockoutService {
 
 		$this->lockouts->delete( $lockout->id );
 		$this->attempts->clear( $lockout->ip );
+
+		/**
+		 * Fires after an administrator lifts a lockout.
+		 *
+		 * @param Lockout $lockout The lockout that was removed.
+		 */
+		do_action( 'lvl_login_security_unlocked', $lockout );
 	}
 
 	/**

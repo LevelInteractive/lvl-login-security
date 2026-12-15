@@ -66,13 +66,47 @@ class WP_User { // phpcs:ignore
 	 * @param string   $user_login Login.
 	 * @param string   $user_email Email.
 	 * @param string[] $caps       Capabilities.
+	 * @param string[] $roles      Roles.
 	 */
 	public function __construct(
 		public int $ID = 1, // phpcs:ignore WordPress.NamingConventions.ValidVariableName
 		public string $user_login = 'editor',
 		public string $user_email = 'editor@example.com',
-		public array $caps = array()
+		public array $caps = array(),
+		public array $roles = array( 'editor' )
 	) {}
+}
+
+/**
+ * Plural translation stub.
+ *
+ * @param string $single Singular.
+ * @param string $plural Plural.
+ * @param int    $number Count.
+ * @param string $domain Text domain.
+ */
+function _n( string $single, string $plural, int $number, string $domain = 'default' ): string { // phpcs:ignore
+	return 1 === $number ? $single : $plural;
+}
+
+/**
+ * Admin URL stub.
+ *
+ * @param string $path Path.
+ */
+function self_admin_url( string $path = '' ): string { // phpcs:ignore
+	return 'https://example.com/wp-admin/' . $path;
+}
+
+/**
+ * Query argument stub (single key/value form only).
+ *
+ * @param string $key   Key.
+ * @param mixed  $value Value.
+ * @param string $url   URL.
+ */
+function add_query_arg( $key, $value, string $url ): string { // phpcs:ignore
+	return $url . ( str_contains( $url, '?' ) ? '&' : '?' ) . $key . '=' . $value;
 }
 
 require dirname( __DIR__ ) . '/vendor/autoload.php';

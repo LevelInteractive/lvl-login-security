@@ -71,6 +71,8 @@ class Enforcer {
 			&& TwoFactorState::Blocked === $this->policy->state( $user )
 			&& ! $this->bypass->should_bypass_challenge( $user )
 		) {
+			$this->announce_blocked( $user );
+
 			return new \WP_Error( Messages::BLOCKED_CODE, $this->messages->blocked() );
 		}
 
@@ -97,6 +99,7 @@ class Enforcer {
 		}
 
 		if ( TwoFactorState::Blocked === $state ) {
+			$this->announce_blocked( $user );
 			wp_logout();
 			wp_safe_redirect( $this->messages->login_url( 'blocked' ) );
 			exit;
@@ -112,6 +115,21 @@ class Enforcer {
 
 		wp_safe_redirect( $this->setup->url() );
 		exit;
+	}
+
+	/**
+	 * Announce that the policy kept a user out.
+	 *
+	 * @param \WP_User $user User.
+	 */
+	private function announce_blocked( \WP_User $user ): void {
+		/**
+		 * Fires when a user is refused login (or logged out) for not setting up
+		 * two-factor before the grace period ended.
+		 *
+		 * @param \WP_User $user User.
+		 */
+		do_action( 'lvl_login_security_2fa_login_blocked', $user );
 	}
 
 	/**

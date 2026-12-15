@@ -100,15 +100,28 @@ class LoginChallenge {
 			return;
 		}
 
-		if ( $this->bypass->should_bypass_challenge( $user ) ) {
-			$this->bypass->mark_latest_session( $user );
+		$bypass = $this->bypass->bypass_source( $user );
+
+		if ( null !== $bypass ) {
+			$this->bypass->mark_latest_session( $user, $bypass );
 
 			return;
 		}
 
 		$this->policy->start_grace( $user );
 
-		if ( TwoFactorState::Configured !== $this->policy->state( $user ) || $this->devices->is_trusted( $user ) ) {
+		if ( TwoFactorState::Configured !== $this->policy->state( $user ) ) {
+			return;
+		}
+
+		if ( $this->devices->is_trusted( $user ) ) {
+			/**
+			 * Fires when a remembered device lets a user skip the two-factor code.
+			 *
+			 * @param \WP_User $user User.
+			 */
+			do_action( 'lvl_login_security_2fa_trusted_device', $user );
+
 			return;
 		}
 
@@ -205,6 +218,13 @@ class LoginChallenge {
 		}
 
 		if ( $tries >= self::MAX_TRIES ) {
+			/**
+			 * Fires when a user enters too many wrong codes and must log in again.
+			 *
+			 * @param \WP_User $user User.
+			 */
+			do_action( 'lvl_login_security_2fa_too_many_attempts', $user );
+
 			$this->challenges->clear( $user->ID );
 			$this->restart( 'too_many', $user, $interim );
 		}
@@ -235,6 +255,16 @@ class LoginChallenge {
 		 * @param string   $method "totp", "email" or "backup".
 		 */
 		do_action( 'lvl_login_security_2fa_verified', $user, $method );
+
+		if ( 'backup' === $method ) {
+			/**
+			 * Fires after a backup code is used to log in.
+			 *
+			 * @param \WP_User $user      User.
+			 * @param int      $remaining Unused backup codes left.
+			 */
+			do_action( 'lvl_login_security_2fa_backup_code_used', $user, $this->verifier->backup_codes_remaining( $user ) );
+		}
 
 		// Let everything else that listens for logins run now that the login is complete.
 		$this->verified = true;

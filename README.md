@@ -69,6 +69,36 @@ Application passwords aren't affected (they never use the login form).
 - WP-CLI: `wp lvl-login-security 2fa status|reset|unblock <user>` (ID, login or email).
 - Emergency switch: `define( 'LVL_LOGIN_SECURITY_DISABLE_2FA', true );` in `wp-config.php` turns two-factor off without changing settings or user data.
 
+## WP Activity Log
+
+When [WP Activity Log](https://wordpress.org/plugins/wp-security-audit-log/) is active, the plugin registers its own events (IDs 3700–3720) under **Level Login Security** in WP Activity Log's event settings, where each can be switched on or off. WP Activity Log already records logins (once, after the two-factor code), failed passwords, unknown usernames and logouts, so those aren't duplicated.
+
+| ID | Severity | Event |
+|---|---|---|
+| 3700 | High | IP address locked out (reason, username tried, attempts) |
+| 3701 | High | IP address or range permanently blocked |
+| 3702 | Medium | IP address unlocked |
+| 3703 | High | IP address added to the whitelist |
+| 3704 | Medium | IP address removed from the whitelist |
+| 3705 | Low | Whitelist note changed |
+| 3706 | Medium | Setting changed (previous and new value) |
+| 3707 | Critical | Two-factor requirement turned off |
+| 3708 | Critical | XML-RPC turned back on |
+| 3709 | Medium | User set up or switched their two-factor method |
+| 3710 | High | User turned off two-factor |
+| 3711 | Low | User generated new backup codes |
+| 3712 | Low | User forgot remembered devices |
+| 3713 | Medium | Wrong two-factor code entered |
+| 3714 | High | Too many wrong codes; sent back to the password form |
+| 3715 | Medium | Logged in with a backup code (codes left) |
+| 3716 | Low | Two-factor skipped on a remembered device |
+| 3717 | Low | Two-factor skipped for single sign-on (WP Engine, Level DevOps, filter) |
+| 3718 | High | Login refused (or logged out) for missing the grace period |
+| 3719 | High | Administrator reset a user's two-factor (Users screen or WP-CLI) |
+| 3720 | Medium | Administrator unblocked a user |
+
+Attempts against an already locked-out IP and requests to a disabled XML-RPC aren't logged; they would flood the log.
+
 ## How it works
 
 - `login_form_login` action: for a locked-out IP, renders the lockout page with core's `login_header()`/`login_footer()` and exits before WordPress processes the login.
@@ -98,6 +128,8 @@ Deleting the plugin removes all of the above (on every site of a multisite netwo
 - `lvl_login_security_2fa_bypass` (filter): return true to skip two-factor for a login. Receives `false` (or `true` for WP Engine sign-on) and the `WP_User`.
 - `lvl_login_security_2fa_verified` / `lvl_login_security_2fa_failed` (actions): a code was accepted / rejected. Receive the `WP_User` and the method (`totp`, `email`, `backup`).
 - `lvl_login_security_2fa_reset` (action): an administrator reset a user's two-factor. Receives the user ID.
+- Lockouts and whitelist (actions): `lvl_login_security_blocked_permanently` and `lvl_login_security_unlocked` receive the `Lockout`; `lvl_login_security_whitelist_added` and `lvl_login_security_whitelist_removed` receive the `WhitelistEntry`; `lvl_login_security_whitelist_note_updated` receives the entry and the previous note.
+- Two-factor (actions, all receive the `WP_User` first): `lvl_login_security_2fa_method_set` (method, previous method), `lvl_login_security_2fa_disabled` (previous method), `lvl_login_security_2fa_backup_codes_regenerated`, `lvl_login_security_2fa_devices_forgotten`, `lvl_login_security_2fa_too_many_attempts`, `lvl_login_security_2fa_backup_code_used` (codes left), `lvl_login_security_2fa_trusted_device`, `lvl_login_security_2fa_bypassed` (single sign-on name), `lvl_login_security_2fa_login_blocked`. `lvl_login_security_2fa_unblocked` receives the user ID.
 
 ### REST API
 

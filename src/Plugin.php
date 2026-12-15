@@ -9,6 +9,10 @@ declare(strict_types=1);
 
 namespace Level\LoginSecurity;
 
+use Level\LoginSecurity\ActivityLog\ActivityLogSubscriber;
+use Level\LoginSecurity\ActivityLog\Events;
+use Level\LoginSecurity\ActivityLog\SettingsChanges;
+use Level\LoginSecurity\ActivityLog\WsalLogger;
 use Level\LoginSecurity\Admin\AdminPage;
 use Level\LoginSecurity\Admin\ProfileTwoFactorLink;
 use Level\LoginSecurity\Admin\ScriptModules;
@@ -102,6 +106,7 @@ class Plugin {
 			new LoginGuard( $service, $client_ip, $message ),
 			new LockoutScreen( $service, $client_ip, $message ),
 			new XmlRpcBlocker( $settings ),
+			new ActivityLogSubscriber( new WsalLogger(), new Events(), new SettingsChanges() ),
 			new Cleanup( $lockouts, $attempts, $clock ),
 			new SettingsController( $settings ),
 			new LockoutsController( $service, $lockouts, $client_ip, $clock ),
