@@ -57,6 +57,7 @@ if ( root && config ) {
 		...shared,
 		panel: root.querySelector( '[data-panel="whitelist"]' ),
 		rowTemplate: root.querySelector( '[data-template="whitelist-row"]' ),
+		noteEditorTemplate: root.querySelector( '[data-template="note-editor"]' ),
 		getCurrentIp: () => stats.currentIp,
 	} );
 

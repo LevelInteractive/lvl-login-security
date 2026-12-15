@@ -59,10 +59,21 @@ class WhitelistController extends RestController {
 			self::NAMESPACE,
 			'/whitelist/(?P<id>\d+)',
 			array(
-				'methods'             => \WP_REST_Server::DELETABLE,
-				'callback'            => array( $this, 'delete' ),
-				'permission_callback' => array( $this, 'can_manage' ),
-				'args'                => array( 'id' => $this->id_arg() ),
+				array(
+					'methods'             => \WP_REST_Server::EDITABLE,
+					'callback'            => array( $this, 'update' ),
+					'permission_callback' => array( $this, 'can_manage' ),
+					'args'                => array(
+						'id'   => $this->id_arg(),
+						'note' => array_merge( $this->note_arg(), array( 'required' => true ) ),
+					),
+				),
+				array(
+					'methods'             => \WP_REST_Server::DELETABLE,
+					'callback'            => array( $this, 'delete' ),
+					'permission_callback' => array( $this, 'can_manage' ),
+					'args'                => array( 'id' => $this->id_arg() ),
+				),
 			)
 		);
 	}
@@ -87,6 +98,17 @@ class WhitelistController extends RestController {
 		return $this->respond(
 			fn (): array => $this->service->add( (string) $request['ip'], (string) $request['note'] )->to_array(),
 			201
+		);
+	}
+
+	/**
+	 * Change an entry's note.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 */
+	public function update( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
+		return $this->respond(
+			fn (): array => $this->service->update_note( (int) $request['id'], (string) $request['note'] )->to_array()
 		);
 	}
 

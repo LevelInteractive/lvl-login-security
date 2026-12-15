@@ -112,6 +112,7 @@ Namespace `lvl-login-security/v1`. Every route except `/two-factor` requires `ma
 | POST | `/lockouts/{id}/permanent` | Flag a lockout as permanent |
 | DELETE | `/lockouts/{id}` | Unlock |
 | GET / POST | `/whitelist` `{ip, note}` | List / add |
+| POST / PUT / PATCH | `/whitelist/{id}` `{note}` | Change an entry's note |
 | DELETE | `/whitelist/{id}` | Remove |
 | GET / DELETE | `/two-factor` | Current user's status / turn off (refused when required) |
 | POST | `/two-factor/totp`, `/two-factor/totp/confirm` `{code}` | Start / finish authenticator setup |

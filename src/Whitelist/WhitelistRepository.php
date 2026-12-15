@@ -116,6 +116,24 @@ class WhitelistRepository {
 	}
 
 	/**
+	 * Change an entry's note.
+	 *
+	 * @param int    $id   Row ID.
+	 * @param string $note Admin note.
+	 */
+	public function update_note( int $id, string $note ): void {
+		$this->wpdb->update(
+			$this->schema->whitelist_table(),
+			array( 'note' => $note ),
+			array( 'id' => $id ),
+			array( '%s' ),
+			array( '%d' )
+		);
+
+		$this->cache = null;
+	}
+
+	/**
 	 * Remove an entry.
 	 *
 	 * @param int $id Row ID.

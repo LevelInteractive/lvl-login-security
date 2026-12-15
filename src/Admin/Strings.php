@@ -60,6 +60,8 @@ class Strings {
 			'whitelisted'        => __( '%s added to the whitelist.', 'lvl-login-security' ),
 			/* translators: %s: IP address or range. */
 			'unwhitelisted'      => __( '%s removed from the whitelist.', 'lvl-login-security' ),
+			/* translators: %s: IP address or range. */
+			'noteSaved'          => __( 'Note saved for %s.', 'lvl-login-security' ),
 			'settingsSaved'      => __( 'Settings saved.', 'lvl-login-security' ),
 			'genericError'       => __( 'Something went wrong. Please try again.', 'lvl-login-security' ),
 		);

@@ -518,11 +518,24 @@ $tab_items = array(
 			<td data-field="note"></td>
 			<td data-field="created"></td>
 			<td class="lvl-ls-table__actions">
+				<button type="button" class="lvl-ls-icon-button" data-action="edit-note" title="<?php esc_attr_e( 'Edit note', 'lvl-login-security' ); ?>">
+					<span class="dashicons dashicons-edit" aria-hidden="true"></span>
+					<span class="screen-reader-text"><?php esc_html_e( 'Edit note', 'lvl-login-security' ); ?></span>
+				</button>
 				<button type="button" class="lvl-ls-icon-button lvl-ls-icon-button--danger" data-action="remove" title="<?php esc_attr_e( 'Remove', 'lvl-login-security' ); ?>">
 					<span class="dashicons dashicons-trash" aria-hidden="true"></span>
 					<span class="screen-reader-text"><?php esc_html_e( 'Remove', 'lvl-login-security' ); ?></span>
 				</button>
 			</td>
 		</tr>
+	</template>
+
+	<template data-template="note-editor">
+		<form class="lvl-ls-note-editor">
+			<label class="screen-reader-text" for="lvl-ls-note-editor-input"><?php esc_html_e( 'Note', 'lvl-login-security' ); ?></label>
+			<input type="text" id="lvl-ls-note-editor-input" name="note" class="lvl-ls-input lvl-ls-note-editor__input" maxlength="255" autocomplete="off">
+			<button type="submit" class="lvl-ls-button lvl-ls-button--primary lvl-ls-button--small"><?php esc_html_e( 'Save', 'lvl-login-security' ); ?></button>
+			<button type="button" class="lvl-ls-button lvl-ls-button--secondary lvl-ls-button--small" data-action="cancel-note"><?php esc_html_e( 'Cancel', 'lvl-login-security' ); ?></button>
+		</form>
 	</template>
 </div>

@@ -794,6 +794,21 @@
 	white-space: nowrap;
 }
 
+.lvl-ls-note-editor {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}
+
+.lvl-ls .lvl-ls-note-editor__input {
+	flex: 1 1 180px;
+	height: 32px;
+	min-height: 32px;
+	padding: 4px 10px;
+	font-size: 13px;
+}
+
 .lvl-ls-empty {
 	margin: 0;
 	padding: 40px 20px;

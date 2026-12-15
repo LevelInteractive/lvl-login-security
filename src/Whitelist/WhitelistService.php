@@ -95,6 +95,26 @@ class WhitelistService {
 	}
 
 	/**
+	 * Change the note on a whitelist entry. The IP or range itself can't be
+	 * edited; remove the entry and add a new one instead.
+	 *
+	 * @param int    $id   Entry ID.
+	 * @param string $note Admin note (empty to clear it).
+	 * @throws ValidationException When the entry does not exist.
+	 */
+	public function update_note( int $id, string $note ): WhitelistEntry {
+		$entry = $this->whitelist->find( $id );
+
+		if ( null === $entry ) {
+			throw new ValidationException( 'not_found', __( 'Whitelist entry not found.', 'lvl-login-security' ), 404 );
+		}
+
+		$this->whitelist->update_note( $id, $note );
+
+		return $this->whitelist->find( $id ) ?? new WhitelistEntry( $entry->id, $entry->ip_range, $note, $entry->created_at );
+	}
+
+	/**
 	 * Remove a whitelist entry.
 	 *
 	 * @param int $id Entry ID.

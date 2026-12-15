@@ -15,6 +15,7 @@ export class WhitelistPanel {
 	#tableWrap;
 	#empty;
 	#rowTemplate;
+	#noteEditorTemplate;
 	#form;
 	#entries = new Map();
 
@@ -22,6 +23,7 @@ export class WhitelistPanel {
 	 * @param {Object}        deps
 	 * @param {HTMLElement}   deps.panel        Whitelist tab panel.
 	 * @param {HTMLTemplateElement} deps.rowTemplate Row template.
+	 * @param {HTMLTemplateElement} deps.noteEditorTemplate Inline note editor template.
 	 * @param {ApiClient}     deps.api          REST client.
 	 * @param {Formatter}     deps.formatter    Formatter.
 	 * @param {Toaster}       deps.toaster      Notifications.
@@ -30,9 +32,10 @@ export class WhitelistPanel {
 	 * @param {Function}      deps.onChange     Called after data changes.
 	 * @param {Function}      deps.getCurrentIp Returns the admin's IP.
 	 */
-	constructor( { panel, rowTemplate, api, formatter, toaster, dialog, i18n, onChange, getCurrentIp } ) {
+	constructor( { panel, rowTemplate, noteEditorTemplate, api, formatter, toaster, dialog, i18n, onChange, getCurrentIp } ) {
 		this.#panel = panel;
 		this.#rowTemplate = rowTemplate;
+		this.#noteEditorTemplate = noteEditorTemplate;
 		this.#api = api;
 		this.#formatter = formatter;
 		this.#toaster = toaster;
@@ -61,8 +64,14 @@ export class WhitelistPanel {
 		this.#rows.addEventListener( 'click', ( event ) => {
 			const row = event.target.closest( '[data-id]' );
 
-			if ( event.target.closest( '[data-action="remove"]' ) && row ) {
+			if ( ! row ) {
+				return;
+			}
+
+			if ( event.target.closest( '[data-action="remove"]' ) ) {
 				this.#remove( this.#entries.get( Number( row.dataset.id ) ) );
+			} else if ( event.target.closest( '[data-action="edit-note"]' ) ) {
+				this.#editNote( row );
 			}
 		} );
 	}
@@ -139,6 +148,79 @@ export class WhitelistPanel {
 		}
 
 		submit.disabled = false;
+	}
+
+	/**
+	 * Swap the row's note for an inline editor. Enter saves, Escape cancels.
+	 *
+	 * @param {HTMLTableRowElement} row Whitelist row.
+	 */
+	#editNote( row ) {
+		const entry = this.#entries.get( Number( row.dataset.id ) );
+		const cell = row.querySelector( '[data-field="note"]' );
+
+		if ( ! entry || cell.querySelector( 'form' ) ) {
+			return;
+		}
+
+		const form = this.#noteEditorTemplate.content.firstElementChild.cloneNode( true );
+		const input = form.elements.note;
+		const editButton = row.querySelector( '[data-action="edit-note"]' );
+
+		// Only one editor is open at a time, so the template's fixed id stays unique.
+		this.#rows.querySelector( '.lvl-ls-note-editor [data-action="cancel-note"]' )?.click();
+
+		const close = ( note ) => {
+			cell.textContent = note || '—';
+			editButton.hidden = false;
+			editButton.focus();
+		};
+
+		input.value = entry.note;
+		editButton.hidden = true;
+		cell.replaceChildren( form );
+		input.focus();
+		input.select();
+
+		form.querySelector( '[data-action="cancel-note"]' ).addEventListener( 'click', () => close( entry.note ) );
+		form.addEventListener( 'keydown', ( event ) => {
+			if ( event.key === 'Escape' ) {
+				event.preventDefault();
+				close( entry.note );
+			}
+		} );
+		form.addEventListener( 'submit', async ( event ) => {
+			event.preventDefault();
+
+			const note = input.value.trim();
+
+			if ( note === entry.note ) {
+				close( entry.note );
+				return;
+			}
+
+			form.setAttribute( 'aria-busy', 'true' );
+
+			for ( const control of form.elements ) {
+				control.disabled = true;
+			}
+
+			try {
+				const updated = await this.#api.post( `whitelist/${ entry.id }`, { note } );
+				this.#entries.set( updated.id, updated );
+				close( updated.note );
+				this.#toaster.success( this.#formatter.sprintf( this.#i18n.noteSaved, updated.ip_range ) );
+			} catch ( error ) {
+				this.#toaster.error( error.message );
+
+				for ( const control of form.elements ) {
+					control.disabled = false;
+				}
+
+				form.removeAttribute( 'aria-busy' );
+				input.focus();
+			}
+		} );
 	}
 
 	async #remove( entry ) {
