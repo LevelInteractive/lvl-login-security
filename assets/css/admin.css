@@ -211,7 +211,7 @@
 	margin-bottom: 24px;
 	padding: 4px;
 	border-radius: var(--lvl-ls-radius);
-	background: var(--lvl-ls-gray-100);
+	background: var(--lvl-ls-gray-200);
 }
 
 .lvl-ls-tabs__tab {
@@ -408,8 +408,11 @@
 }
 
 .lvl-ls .lvl-ls-input {
+	/* Fixed height and line-height so selects (core sets line-height: 2) match text inputs. */
+	height: 38px;
 	min-height: 38px;
 	padding: 7px 12px;
+	line-height: 22px;
 	border: 1px solid var(--lvl-ls-gray-300);
 	border-radius: var(--lvl-ls-radius);
 	background-color: #fff;
