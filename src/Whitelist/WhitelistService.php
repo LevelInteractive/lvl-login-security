@@ -91,7 +91,16 @@ class WhitelistService {
 			}
 		}
 
-		return $this->whitelist->find( $id ) ?? new WhitelistEntry( $id, $range, $note, $now );
+		$entry = $this->whitelist->find( $id ) ?? new WhitelistEntry( $id, $range, $note, $now );
+
+		/**
+		 * Fires after an IP or range is added to the whitelist.
+		 *
+		 * @param WhitelistEntry $entry New entry.
+		 */
+		do_action( 'lvl_login_security_whitelist_added', $entry );
+
+		return $entry;
 	}
 
 	/**
@@ -111,7 +120,19 @@ class WhitelistService {
 
 		$this->whitelist->update_note( $id, $note );
 
-		return $this->whitelist->find( $id ) ?? new WhitelistEntry( $entry->id, $entry->ip_range, $note, $entry->created_at );
+		$updated = $this->whitelist->find( $id ) ?? new WhitelistEntry( $entry->id, $entry->ip_range, $note, $entry->created_at );
+
+		if ( $entry->note !== $updated->note ) {
+			/**
+			 * Fires after a whitelist entry's note changes.
+			 *
+			 * @param WhitelistEntry $updated  Entry with the new note.
+			 * @param string         $old_note Previous note.
+			 */
+			do_action( 'lvl_login_security_whitelist_note_updated', $updated, $entry->note );
+		}
+
+		return $updated;
 	}
 
 	/**
@@ -121,11 +142,20 @@ class WhitelistService {
 	 * @throws ValidationException When the entry does not exist.
 	 */
 	public function remove( int $id ): void {
-		if ( null === $this->whitelist->find( $id ) ) {
+		$entry = $this->whitelist->find( $id );
+
+		if ( null === $entry ) {
 			throw new ValidationException( 'not_found', __( 'Whitelist entry not found.', 'lvl-login-security' ), 404 );
 		}
 
 		$this->whitelist->delete( $id );
+
+		/**
+		 * Fires after an IP or range is removed from the whitelist.
+		 *
+		 * @param WhitelistEntry $entry Removed entry.
+		 */
+		do_action( 'lvl_login_security_whitelist_removed', $entry );
 	}
 
 	/**

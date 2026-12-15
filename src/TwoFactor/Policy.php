@@ -140,5 +140,12 @@ class Policy {
 	 */
 	public function unblock( int $user_id ): void {
 		$this->state->set( $user_id, UserState::UNBLOCKED, true );
+
+		/**
+		 * Fires after a user blocked for missing the grace period is unblocked.
+		 *
+		 * @param int $user_id User ID.
+		 */
+		do_action( 'lvl_login_security_2fa_unblocked', $user_id );
 	}
 }
