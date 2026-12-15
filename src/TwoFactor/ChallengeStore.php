@@ -184,7 +184,7 @@ class ChallengeStore {
 			array(
 				'expires'  => $expires,
 				'path'     => SITECOOKIEPATH,
-				'domain'   => COOKIE_DOMAIN,
+				'domain'   => (string) COOKIE_DOMAIN,
 				'secure'   => is_ssl(),
 				'httponly' => true,
 				'samesite' => 'Lax',

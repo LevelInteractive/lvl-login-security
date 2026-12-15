@@ -10,6 +10,10 @@ declare(strict_types=1);
 namespace Level\LoginSecurity;
 
 use Level\LoginSecurity\Admin\AdminPage;
+use Level\LoginSecurity\Admin\ScriptModules;
+use Level\LoginSecurity\Admin\TwoFactorPage;
+use Level\LoginSecurity\Admin\UsersTwoFactorColumn;
+use Level\LoginSecurity\Cli\TwoFactorCommand;
 use Level\LoginSecurity\Auth\LockoutMessage;
 use Level\LoginSecurity\Auth\LockoutScreen;
 use Level\LoginSecurity\Auth\LoginGuard;
@@ -26,6 +30,7 @@ use Level\LoginSecurity\Network\IpResolver;
 use Level\LoginSecurity\Rest\LockoutsController;
 use Level\LoginSecurity\Rest\SettingsController;
 use Level\LoginSecurity\Rest\StatsController;
+use Level\LoginSecurity\Rest\TwoFactorController;
 use Level\LoginSecurity\Rest\WhitelistController;
 use Level\LoginSecurity\Settings\Settings;
 use Level\LoginSecurity\Settings\SettingsSanitizer;
@@ -45,6 +50,7 @@ use Level\LoginSecurity\TwoFactor\Policy;
 use Level\LoginSecurity\TwoFactor\SessionBypass;
 use Level\LoginSecurity\TwoFactor\SessionTracker;
 use Level\LoginSecurity\TwoFactor\SetupLink;
+use Level\LoginSecurity\TwoFactor\SetupService;
 use Level\LoginSecurity\TwoFactor\Totp\Totp;
 use Level\LoginSecurity\TwoFactor\TrustedDevices;
 use Level\LoginSecurity\TwoFactor\UserState;
@@ -103,10 +109,11 @@ class Plugin {
 			new Updater( LVL_LOGIN_SECURITY_FILE, LVL_LOGIN_SECURITY_VERSION ),
 		);
 
-		$setup = new SetupLink();
+		$setup   = new SetupLink();
+		$modules = new ScriptModules( LVL_LOGIN_SECURITY_URL, LVL_LOGIN_SECURITY_VERSION );
 
 		if ( ! $this->two_factor_disabled() ) {
-			array_push( $components, ...$this->two_factor_components( $settings, $service, $client_ip, $message, $setup, $clock ) );
+			array_push( $components, ...$this->two_factor_components( $settings, $service, $client_ip, $message, $setup, $modules, $clock ) );
 		}
 
 		if ( is_admin() ) {
@@ -115,6 +122,7 @@ class Plugin {
 				$stats,
 				$client_ip,
 				$setup,
+				$modules,
 				LVL_LOGIN_SECURITY_URL,
 				LVL_LOGIN_SECURITY_PATH,
 				LVL_LOGIN_SECURITY_VERSION,
@@ -143,6 +151,7 @@ class Plugin {
 	 * @param ClientIp       $client_ip Current client IP.
 	 * @param LockoutMessage $message   Lockout text.
 	 * @param SetupLink      $setup     Setup page link.
+	 * @param ScriptModules  $modules   Script module loader.
 	 * @param Clock          $clock     Time source.
 	 * @return array<int, object> Components with a register() method.
 	 */
@@ -152,6 +161,7 @@ class Plugin {
 		ClientIp $client_ip,
 		LockoutMessage $message,
 		SetupLink $setup,
+		ScriptModules $modules,
 		Clock $clock
 	): array {
 		$state    = new UserState();
@@ -171,8 +181,13 @@ class Plugin {
 		$devices  = new TrustedDevices( $state, $keys, $settings, $clock );
 		$verifier = new CodeVerifier( $state, $totp, $email, $backup, $settings );
 		$messages = new Messages();
+		$service  = new SetupService( $settings, $policy, $state, $totp, $email, $backup, $devices );
 
-		return array(
+		if ( defined( 'WP_CLI' ) && WP_CLI ) {
+			\WP_CLI::add_command( 'lvl-login-security 2fa', new TwoFactorCommand( $policy, $state ) );
+		}
+
+		$components = array(
 			$tracker,
 			$bypass,
 			$messages,
@@ -192,6 +207,14 @@ class Plugin {
 				LVL_LOGIN_SECURITY_VERSION
 			),
 			new Enforcer( $policy, $bypass, $setup, $messages, $clock ),
+			new TwoFactorController( $service ),
 		);
+
+		if ( is_admin() ) {
+			$components[] = new TwoFactorPage( $service, $modules, LVL_LOGIN_SECURITY_URL, LVL_LOGIN_SECURITY_PATH, LVL_LOGIN_SECURITY_VERSION );
+			$components[] = new UsersTwoFactorColumn( $policy, $state );
+		}
+
+		return $components;
 	}
 }

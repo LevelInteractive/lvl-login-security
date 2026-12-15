@@ -64,4 +64,32 @@ class Strings {
 			'genericError'       => __( 'Something went wrong. Please try again.', 'lvl-login-security' ),
 		);
 	}
+
+	/**
+	 * Strings for the two-factor page.
+	 *
+	 * @return array<string, string>
+	 */
+	public function two_factor(): array {
+		return array(
+			'cancel'            => __( 'Cancel', 'lvl-login-security' ),
+			'genericError'      => __( 'Something went wrong. Please try again.', 'lvl-login-security' ),
+			'qrLabel'           => __( 'QR code for your authenticator app', 'lvl-login-security' ),
+			'emailSent'         => __( 'Code sent. Check your email.', 'lvl-login-security' ),
+			'enabled'           => __( 'Two-factor is on.', 'lvl-login-security' ),
+			'codesCopied'       => __( 'Backup codes copied.', 'lvl-login-security' ),
+			'copyFailed'        => __( 'Couldn\'t copy. Select the codes and copy them instead.', 'lvl-login-security' ),
+			/* translators: 1: site name, 2: username. */
+			'fileHeading'       => __( 'Backup codes for %2$s on %1$s. Each code works once.', 'lvl-login-security' ),
+			'regenerateTitle'   => __( 'Get new backup codes?', 'lvl-login-security' ),
+			'regenerateBody'    => __( 'Your current backup codes will stop working.', 'lvl-login-security' ),
+			'regenerateConfirm' => __( 'Get new codes', 'lvl-login-security' ),
+			'forgetTitle'       => __( 'Forget all devices?', 'lvl-login-security' ),
+			'forgetBody'        => __( 'Every browser will ask for a code at the next login, including this one.', 'lvl-login-security' ),
+			'forgetConfirm'     => __( 'Forget all', 'lvl-login-security' ),
+			'disableTitle'      => __( 'Turn off two-factor?', 'lvl-login-security' ),
+			'disableBody'       => __( 'Logging in will only need your password. Your backup codes and remembered devices are removed.', 'lvl-login-security' ),
+			'disableConfirm'    => __( 'Turn off', 'lvl-login-security' ),
+		);
+	}
 }

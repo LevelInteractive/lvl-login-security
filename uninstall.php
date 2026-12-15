@@ -36,3 +36,5 @@ foreach ( $lvl_login_security_sites as $lvl_login_security_site_id ) {
 		restore_current_blog();
 	}
 }
+
+( new Installer( new Database\Schema( $GLOBALS['wpdb'] ) ) )->uninstall_user_data();

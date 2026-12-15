@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Level\LoginSecurity\TwoFactor;
 
+use Level\LoginSecurity\Rest\RestController;
+use Level\LoginSecurity\Rest\TwoFactorController;
 use Level\LoginSecurity\Support\Clock;
 
 // If this file is called directly, abort.
@@ -28,11 +30,6 @@ if ( ! defined( 'WPINC' ) ) {
  * Single sign-on sessions (see SessionBypass) and application passwords are left alone.
  */
 class Enforcer {
-
-	/**
-	 * REST route prefix the setup page uses; always allowed.
-	 */
-	private const SETUP_ROUTE = '/lvl-login-security/v1/two-factor';
 
 	/**
 	 * Constructor.
@@ -130,7 +127,7 @@ class Enforcer {
 			return $result;
 		}
 
-		if ( str_starts_with( (string) $request->get_route(), self::SETUP_ROUTE ) ) {
+		if ( str_starts_with( (string) $request->get_route(), '/' . RestController::NAMESPACE . TwoFactorController::BASE ) ) {
 			return $result;
 		}
 

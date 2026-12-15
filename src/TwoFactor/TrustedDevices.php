@@ -171,7 +171,7 @@ class TrustedDevices {
 			array(
 				'expires'  => $expires,
 				'path'     => COOKIEPATH,
-				'domain'   => COOKIE_DOMAIN,
+				'domain'   => (string) COOKIE_DOMAIN,
 				'secure'   => is_ssl(),
 				'httponly' => true,
 				'samesite' => 'Lax',
