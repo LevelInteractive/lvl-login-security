@@ -35,7 +35,7 @@ Safety rails: you can't permanently block your own current IP (even through a ra
 
 ## Two-factor authentication
 
-Settings live on the **Two-factor** tab. Each user manages their own under **Users > Two-factor** (or **Profile > Two-factor** for roles that can't manage users). Any user can opt in; the policy decides who must.
+Settings live on the **Two-factor** tab. Each user manages their own under **Users > Two-factor** (or **Profile > Two-factor** for roles that can't manage users); their Profile screen also has a *Set up* / *Edit two-factor authentication* button. Any user can opt in; the policy decides who must.
 
 | Setting | Default | Notes |
 |---|---|---|

@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Level\LoginSecurity;
 
 use Level\LoginSecurity\Admin\AdminPage;
+use Level\LoginSecurity\Admin\ProfileTwoFactorLink;
 use Level\LoginSecurity\Admin\ScriptModules;
 use Level\LoginSecurity\Admin\TwoFactorPage;
 use Level\LoginSecurity\Admin\UsersTwoFactorColumn;
@@ -213,6 +214,7 @@ class Plugin {
 		if ( is_admin() ) {
 			$components[] = new TwoFactorPage( $service, $modules, LVL_LOGIN_SECURITY_URL, LVL_LOGIN_SECURITY_PATH, LVL_LOGIN_SECURITY_VERSION );
 			$components[] = new UsersTwoFactorColumn( $policy, $state );
+			$components[] = new ProfileTwoFactorLink( $policy, $setup );
 		}
 
 		return $components;
