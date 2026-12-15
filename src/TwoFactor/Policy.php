@@ -95,13 +95,14 @@ class Policy {
 			return TwoFactorState::NotRequired;
 		}
 
-		if ( $this->state->get( $user->ID, UserState::UNBLOCKED, false ) ) {
+		// Unblocked users, and everyone when there is no grace period, can log in but must set up first.
+		if ( $this->state->get( $user->ID, UserState::UNBLOCKED, false ) || 0 === $this->settings->two_factor_grace_seconds() ) {
 			return TwoFactorState::SetupRequired;
 		}
 
 		$deadline = $this->grace_deadline( $user );
 
-		if ( null === $deadline ? $this->settings->two_factor_grace_seconds() > 0 : $deadline > $this->clock->now() ) {
+		if ( null === $deadline || $deadline > $this->clock->now() ) {
 			return TwoFactorState::Grace;
 		}
 

@@ -13,6 +13,7 @@ use Level\LoginSecurity\Lockout\LockoutStats;
 use Level\LoginSecurity\Network\ClientIp;
 use Level\LoginSecurity\Rest\RestController;
 use Level\LoginSecurity\Settings\Settings;
+use Level\LoginSecurity\TwoFactor\SetupLink;
 
 // If this file is called directly, abort.
 if ( ! defined( 'WPINC' ) ) {
@@ -72,6 +73,7 @@ class AdminPage {
 	 * @param Settings     $settings  Plugin settings.
 	 * @param LockoutStats $stats     Dashboard figures.
 	 * @param ClientIp     $client_ip Current client IP.
+	 * @param SetupLink    $setup     Two-factor setup page.
 	 * @param string       $url       Plugin base URL.
 	 * @param string       $path      Plugin base path.
 	 * @param string       $version   Plugin version (asset cache busting).
@@ -81,6 +83,7 @@ class AdminPage {
 		private readonly Settings $settings,
 		private readonly LockoutStats $stats,
 		private readonly ClientIp $client_ip,
+		private readonly SetupLink $setup,
 		private readonly string $url,
 		private readonly string $path,
 		private readonly string $version,
@@ -185,7 +188,7 @@ class AdminPage {
 		$ip_sources     = $this->client_ip->detect_all();
 		$duration       = $this->split_duration( $settings['lockout_duration'], array( 1440, 60 ) );
 		$grace          = $this->split_duration( $settings['two_factor_grace_period'], array( 24 ) );
-		$two_factor_url = admin_url( 'users.php?page=lvl-login-security-2fa' );
+		$two_factor_url = $this->setup->url();
 
 		require $this->path . 'templates/admin-page.php';
 	}

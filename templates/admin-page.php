@@ -430,7 +430,7 @@ $tab_items = array(
 								<?php endforeach; ?>
 							</select>
 						</div>
-						<p class="lvl-ls-field__help"><?php esc_html_e( 'Use 0 to require setup at the next login. Up to one year.', 'lvl-login-security' ); ?></p>
+						<p class="lvl-ls-field__help"><?php esc_html_e( 'Up to one year. With 0, users are sent to setup at their next login (never blocked), so they always have a way to set it up.', 'lvl-login-security' ); ?></p>
 					</div>
 
 					<fieldset class="lvl-ls-choices">

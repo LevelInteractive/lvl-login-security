@@ -96,6 +96,11 @@ final class PolicyTest extends TestCase {
 		$this->grace = 0;
 
 		$this->assertSame( TwoFactorState::SetupRequired, $this->policy->state( $this->editor() ) );
+
+		// Blocking login with no grace period would leave no way to set up, so setup is required instead.
+		$this->after = SettingsSanitizer::AFTER_GRACE_BLOCK_LOGIN;
+
+		$this->assertSame( TwoFactorState::SetupRequired, $this->policy->state( $this->editor() ) );
 	}
 
 	public function test_unblocked_user_must_set_up_right_away(): void {

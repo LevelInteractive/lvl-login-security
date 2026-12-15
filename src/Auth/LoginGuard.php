@@ -11,6 +11,7 @@ namespace Level\LoginSecurity\Auth;
 
 use Level\LoginSecurity\Lockout\LockoutService;
 use Level\LoginSecurity\Network\ClientIp;
+use Level\LoginSecurity\TwoFactor\Messages;
 
 // If this file is called directly, abort.
 if ( ! defined( 'WPINC' ) ) {
@@ -90,8 +91,8 @@ class LoginGuard {
 	 * @param \WP_Error|null $error    The authentication error (WordPress 5.4+).
 	 */
 	public function record_failure( $username, $error = null ): void {
-		// Our own lockout error also triggers wp_login_failed; it isn't a new attempt.
-		if ( $error instanceof \WP_Error && in_array( LockoutMessage::ERROR_CODE, $error->get_error_codes(), true ) ) {
+		// Our own lockout and two-factor block errors also trigger wp_login_failed; they aren't failed guesses.
+		if ( $error instanceof \WP_Error && array_intersect( array( LockoutMessage::ERROR_CODE, Messages::BLOCKED_CODE ), $error->get_error_codes() ) ) {
 			return;
 		}
 
