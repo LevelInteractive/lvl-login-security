@@ -51,6 +51,7 @@ use Level\LoginSecurity\TwoFactor\Methods\BackupCodes;
 use Level\LoginSecurity\TwoFactor\Methods\CodeMailer;
 use Level\LoginSecurity\TwoFactor\Methods\EmailMethod;
 use Level\LoginSecurity\TwoFactor\Methods\TotpMethod;
+use Level\LoginSecurity\TwoFactor\PasswordChangeListener;
 use Level\LoginSecurity\TwoFactor\Policy;
 use Level\LoginSecurity\TwoFactor\SessionBypass;
 use Level\LoginSecurity\TwoFactor\SessionTracker;
@@ -214,6 +215,7 @@ class Plugin {
 				LVL_LOGIN_SECURITY_VERSION
 			),
 			new Enforcer( $policy, $bypass, $setup, $messages, $clock ),
+			new PasswordChangeListener( $devices ),
 			new TwoFactorController( $service ),
 		);
 

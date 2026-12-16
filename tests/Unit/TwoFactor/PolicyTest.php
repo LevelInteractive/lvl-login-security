@@ -58,11 +58,19 @@ final class PolicyTest extends TestCase {
 		$this->assertSame( TwoFactorState::Configured, $this->policy->state( $this->editor() ) );
 	}
 
-	public function test_totp_without_readable_secret_is_not_configured(): void {
+	public function test_totp_without_stored_secret_is_not_configured(): void {
 		$this->state->set( 1, UserState::METHOD, 'totp' );
 		$this->totp->method( 'is_configured' )->willReturn( false );
 
 		$this->assertFalse( $this->policy->is_configured( $this->editor() ) );
+	}
+
+	public function test_totp_with_stored_secret_is_configured_even_if_unreadable(): void {
+		$this->state->set( 1, UserState::METHOD, 'totp' );
+		$this->totp->method( 'is_configured' )->willReturn( true );
+		$this->totp->method( 'is_readable' )->willReturn( false );
+
+		$this->assertSame( TwoFactorState::Configured, $this->policy->state( $this->editor() ) );
 	}
 
 	public function test_grace_before_and_after_the_clock_starts(): void {

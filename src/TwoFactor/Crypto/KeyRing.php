@@ -20,8 +20,9 @@ if ( ! defined( 'WPINC' ) ) {
  *
  * The master secret comes from wp-config.php (LVL_LOGIN_SECURITY_2FA_KEY, or the
  * AUTH salts), never from the database, so a database leak alone doesn't expose
- * authenticator secrets. Changing it makes stored authenticator secrets unreadable,
- * so users would need to set up their app again.
+ * authenticator secrets. Changing it makes stored authenticator secrets unreadable:
+ * those users are still asked for a code and must use a backup code (then set up
+ * their app again) or be reset by an administrator.
  */
 class KeyRing {
 

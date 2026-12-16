@@ -161,7 +161,11 @@ final class MethodsTest extends TestCase {
 
 		$other = new TotpMethod( $this->state, $totp, new SecretBox( new KeyRing( 'rotated' ) ), $this->clock, 'Test Site' );
 
-		$this->assertFalse( $other->is_configured( self::USER ) );
+		// Still counts as set up (so login still asks for a code), but no code works.
+		$this->assertTrue( $other->is_configured( self::USER ) );
+		$this->assertFalse( $other->is_readable( self::USER ) );
+		$this->assertFalse( $other->verify( self::USER, $totp->code( $setup['secret'], $totp->step( $this->now + 30 ) ) ) );
+		$this->assertTrue( $this->totp_method()->is_readable( self::USER ) );
 	}
 
 	private function totp_method(): TotpMethod {
