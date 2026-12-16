@@ -20,7 +20,7 @@ if ( ! defined( 'WPINC' ) ) {
  * Trusted single sign-on providers already verified the person, so their
  * sessions skip the two-factor prompt and the setup enforcement:
  *
- * - WP Engine's user portal sign-on (same detection as WP 2FA).
+ * - WP Engine's user portal sign-on (see WpEngineSignOn).
  * - Level DevOps SSO (devops-dashboard's level-devops plugin). It doesn't fire
  *   wp_login, so the prompt never appears; its session is marked here so the
  *   dashboard enforcement leaves it alone too.
@@ -33,14 +33,16 @@ class SessionBypass {
 	/**
 	 * Constructor.
 	 *
-	 * @param UserState      $state   User meta.
-	 * @param SessionTracker $tracker New sessions in this request.
-	 * @param Clock          $clock   Time source.
+	 * @param UserState      $state    User meta.
+	 * @param SessionTracker $tracker  New sessions in this request.
+	 * @param Clock          $clock    Time source.
+	 * @param WpEngineSignOn $wpengine WP Engine sign-on detection.
 	 */
 	public function __construct(
 		private readonly UserState $state,
 		private readonly SessionTracker $tracker,
-		private readonly Clock $clock
+		private readonly Clock $clock,
+		private readonly WpEngineSignOn $wpengine
 	) {}
 
 	/**
@@ -84,7 +86,7 @@ class SessionBypass {
 	 * @param \WP_User $user User logging in.
 	 */
 	public function bypass_source( \WP_User $user ): ?string {
-		$wpengine = $this->is_wpengine_sign_on( $user );
+		$wpengine = $this->wpengine->is_sign_on( $user );
 
 		/**
 		 * Filters whether a login skips two-factor authentication.
@@ -139,29 +141,6 @@ class SessionBypass {
 		$token = wp_get_session_token();
 
 		return '' !== $token && isset( $this->active_sessions( $user_id )[ $this->hash( $token ) ] );
-	}
-
-	/**
-	 * WP Engine user portal sign-on. Mirrors WP 2FA's detection: the sign-on plugin
-	 * is present, the request carries its nonce and install name, and the user's
-	 * one-time nonce has already been used up by the sign-on plugin.
-	 *
-	 * @param \WP_User $user User logging in.
-	 */
-	private function is_wpengine_sign_on( \WP_User $user ): bool {
-		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- WP Engine's own nonce, verified by its plugin.
-		if (
-			! class_exists( '\wpengine\sign_on_plugin\WPESignOnPlugin' )
-			|| ! class_exists( '\wpengine\sign_on_plugin\UserNonceHelper' )
-			|| ! isset( $_REQUEST['nonce'], $_REQUEST['install_name'] )
-		) {
-			return false;
-		}
-		// phpcs:enable
-
-		$helper = new \wpengine\sign_on_plugin\UserNonceHelper();
-
-		return method_exists( $helper, 'get_nonce_data' ) && empty( $helper->get_nonce_data( $user->ID ) );
 	}
 
 	/**

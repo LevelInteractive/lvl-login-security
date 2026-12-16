@@ -57,7 +57,7 @@ Backup codes are stored with `password_hash()`; email codes, device tokens and c
 
 **Single sign-on.** These logins skip the code and the setup enforcement:
 
-- WP Engine user portal sign-on (same detection as WP 2FA).
+- WP Engine user portal sign-on, detected as in WP 2FA 4.4.0: WP Engine must confirm the request ID, or the login must come from its `SignOnUserProvider::login_user()`. Its `nonce`/`install_name` URL parameters alone are never enough, so they can't be added to a password login to skip the code.
 - Level DevOps SSO (`level-devops` plugin): its session is marked when it fires `level_devops_event` with `login`.
 - Anything returning true from the `lvl_login_security_2fa_bypass` filter (receives the `WP_User`).
 
