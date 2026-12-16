@@ -59,6 +59,7 @@ use Level\LoginSecurity\TwoFactor\SetupService;
 use Level\LoginSecurity\TwoFactor\Totp\Totp;
 use Level\LoginSecurity\TwoFactor\TrustedDevices;
 use Level\LoginSecurity\TwoFactor\UserState;
+use Level\LoginSecurity\TwoFactor\WpEngineSignOn;
 use Level\LoginSecurity\Update\Updater;
 use Level\LoginSecurity\Whitelist\WhitelistRepository;
 use Level\LoginSecurity\Whitelist\WhitelistService;
@@ -183,7 +184,7 @@ class Plugin {
 		$backup   = new BackupCodes( $state );
 		$policy   = new Policy( $settings, $state, $totp, $clock );
 		$tracker  = new SessionTracker();
-		$bypass   = new SessionBypass( $state, $tracker, $clock );
+		$bypass   = new SessionBypass( $state, $tracker, $clock, new WpEngineSignOn() );
 		$devices  = new TrustedDevices( $state, $keys, $settings, $clock );
 		$verifier = new CodeVerifier( $state, $totp, $email, $backup, $settings );
 		$messages = new Messages();

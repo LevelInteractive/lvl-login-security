@@ -110,3 +110,17 @@ function add_query_arg( $key, $value, string $url ): string { // phpcs:ignore
 }
 
 require dirname( __DIR__ ) . '/vendor/autoload.php';
+
+/**
+ * User meta stub: reads $GLOBALS['lvl_login_security_test_user_meta'][ user ID ][ key ].
+ *
+ * @param int    $user_id User ID.
+ * @param string $key     Meta key.
+ * @param bool   $single  Single value.
+ * @return mixed
+ */
+function get_user_meta( int $user_id, string $key = '', bool $single = false ) { // phpcs:ignore
+	$values = $GLOBALS['lvl_login_security_test_user_meta'][ $user_id ][ $key ] ?? array();
+
+	return $single ? ( $values[0] ?? '' ) : $values;
+}
