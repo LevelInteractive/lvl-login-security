@@ -47,11 +47,26 @@ class TotpMethod {
 	) {}
 
 	/**
-	 * Whether the user has a working authenticator secret.
+	 * Whether the user has an authenticator secret stored.
+	 *
+	 * Deliberately doesn't require the secret to decrypt: after the key changes
+	 * the user must still be challenged (and can use a backup code, or be reset
+	 * by an administrator), never let in with only a password.
 	 *
 	 * @param int $user_id User ID.
 	 */
 	public function is_configured( int $user_id ): bool {
+		$stored = $this->state->get( $user_id, UserState::TOTP_SECRET );
+
+		return is_string( $stored ) && '' !== $stored;
+	}
+
+	/**
+	 * Whether the stored secret can be decrypted with the current key.
+	 *
+	 * @param int $user_id User ID.
+	 */
+	public function is_readable( int $user_id ): bool {
 		return null !== $this->secret( $user_id );
 	}
 

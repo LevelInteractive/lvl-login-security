@@ -60,6 +60,13 @@ function user_can( $user, string $capability ): bool { // phpcs:ignore
 class WP_User { // phpcs:ignore
 
 	/**
+	 * Password hash.
+	 *
+	 * @var string
+	 */
+	public string $user_pass = '';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param int      $ID         User ID.

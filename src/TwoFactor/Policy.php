@@ -49,7 +49,8 @@ class Policy {
 	) {}
 
 	/**
-	 * Whether the user has a working two-factor method.
+	 * Whether the user has a two-factor method set up. An authenticator counts even
+	 * when its secret no longer decrypts, so a key change fails closed.
 	 *
 	 * @param \WP_User $user User.
 	 */
