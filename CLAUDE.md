@@ -4,7 +4,7 @@ Guidance for Claude Code when working in this repository.
 
 ## Project Overview
 
-Level Login Security (`lvl-login-security`) is a WordPress plugin that locks out IPs after failed logins, optionally blocks unknown usernames immediately, supports permanent blocks (IP or CIDR) and an IP whitelist, can disable XML-RPC, and adds two-factor authentication (authenticator app, email, backup codes) with an enforcement policy. Requires WordPress 6.9+ and PHP 8.3+.
+Level Login Security (`lvl-login-security`) is a WordPress plugin that locks out IPs after failed logins, optionally blocks unknown usernames immediately, supports permanent blocks (IP or CIDR) and an IP whitelist, can disable XML-RPC and the user REST endpoints, and adds two-factor authentication (authenticator app, email, backup codes) with an enforcement policy. Requires WordPress 6.9+ and PHP 8.3+.
 
 ## Commands
 
@@ -28,7 +28,7 @@ There is no JS/CSS build. Assets in `assets/` are served as-is.
   - `Network/`: `IpMatcher` (validation, normalization, CIDR matching), `IpResolver` (reads the client IP from `$_SERVER`), `ClientIp` (resolver + configured source).
   - `Settings/`: `Settings` (the `lvl_login_security_settings` option) and `SettingsSanitizer` (pure, unit tested).
   - `Lockout/` and `Whitelist/`: value objects (`Lockout`, `WhitelistEntry`), repositories (all SQL lives here, via `$wpdb->prepare()` with `%i` for table names), services holding the rules (`LockoutService`, `WhitelistService`).
-  - `Auth/`: `LoginGuard` (`authenticate` priority 99 and `wp_login_failed`), `LockoutScreen` (replaces the wp-login.php form for locked-out IPs), `LockoutMessage` (shared error text), `XmlRpcBlocker`.
+  - `Auth/`: `LoginGuard` (`authenticate` priority 99 and `wp_login_failed`), `LockoutScreen` (replaces the wp-login.php form for locked-out IPs), `LockoutMessage` (shared error text), `XmlRpcBlocker`, `UsersEndpointBlocker` (`/wp/v2/users` needs `edit_posts`).
   - `TwoFactor/`: `Policy` (who must use 2FA and their `TwoFactorState`), `Methods/` (`TotpMethod`, `EmailMethod`, `BackupCodes`), `Totp/` (RFC 6238), `Crypto/` (`KeyRing`, `SecretBox`), `UserState` (all `lvl_login_security_2fa_*` user meta), `LoginChallenge` (`wp_login` priority 1 + `login_form_lvl_ls_2fa`), `Enforcer` (grace notices, dashboard/REST/login blocking), `SessionBypass` (WP Engine via `WpEngineSignOn`, Level DevOps SSO, filter; model bypass detection on WP 2FA 4.4.0, never trust request parameters alone), `SetupService` (rules for the user's own page). Kill switch: `LVL_LOGIN_SECURITY_DISABLE_2FA`.
   - `ActivityLog/`: `ActivityLogSubscriber` listens to the plugin's own `lvl_login_security_*` actions and logs them through an `EventLogger` (`WsalLogger` for WP Activity Log; no-op when it's inactive). `Events` holds the IDs (3700–3749 reserved) and definitions, registered on `wsal_custom_alerts_register`. New loggable behaviour: fire an action in the service, then map it in the subscriber.
   - `Admin/TwoFactorPage` (Users > Two-factor), `Admin/UsersTwoFactorColumn` (Users screen column and Reset/Unblock), `Cli/TwoFactorCommand` (`wp lvl-login-security 2fa`).

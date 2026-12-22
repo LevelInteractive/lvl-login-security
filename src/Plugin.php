@@ -22,6 +22,7 @@ use Level\LoginSecurity\Cli\TwoFactorCommand;
 use Level\LoginSecurity\Auth\LockoutMessage;
 use Level\LoginSecurity\Auth\LockoutScreen;
 use Level\LoginSecurity\Auth\LoginGuard;
+use Level\LoginSecurity\Auth\UsersEndpointBlocker;
 use Level\LoginSecurity\Auth\XmlRpcBlocker;
 use Level\LoginSecurity\Cron\Cleanup;
 use Level\LoginSecurity\Database\Schema;
@@ -108,6 +109,7 @@ class Plugin {
 			new LoginGuard( $service, $client_ip, $message ),
 			new LockoutScreen( $service, $client_ip, $message ),
 			new XmlRpcBlocker( $settings ),
+			new UsersEndpointBlocker( $settings ),
 			new ActivityLogSubscriber( new WsalLogger(), new Events(), new SettingsChanges() ),
 			new Cleanup( $lockouts, $attempts, $clock ),
 			new SettingsController( $settings ),

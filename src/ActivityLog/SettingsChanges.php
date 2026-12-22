@@ -78,6 +78,7 @@ class SettingsChanges {
 			'block_unknown_users'        => __( 'Lock out unknown usernames immediately', 'lvl-login-security' ),
 			'ip_source'                  => __( 'IP address source', 'lvl-login-security' ),
 			'disable_xmlrpc'             => __( 'Disable XML-RPC', 'lvl-login-security' ),
+			'disable_rest_users'         => __( 'Disable user REST endpoints', 'lvl-login-security' ),
 			'two_factor_required'        => __( 'Require two-factor for editors and above', 'lvl-login-security' ),
 			'two_factor_totp'            => __( 'Two-factor method: authenticator app', 'lvl-login-security' ),
 			'two_factor_email'           => __( 'Two-factor method: email', 'lvl-login-security' ),

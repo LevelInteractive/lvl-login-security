@@ -25,6 +25,7 @@ Brute force protection for the WordPress login. Locks out IP addresses after rep
 | Permanent blocks | Flag any lockout as permanent, or add permanent blocks manually. Accepts single IPs or CIDR ranges (`203.0.113.0/24`, `2001:db8::/48`). |
 | Whitelist | IPs and CIDR ranges that are never tracked or locked out. Whitelisting an IP lifts its active lockouts. |
 | XML-RPC | On by default: turns XML-RPC off entirely and removes the pingback header and RSD link. |
+| User REST endpoints | Optional (off by default): `/wp/v2/users` and everything below it return a 403 unless the user can `edit_posts`, so visitors can't list usernames. |
 | Two-factor | Authenticator app (TOTP), emailed codes, and backup codes. Can be required for editors and above with a grace period, after which the dashboard (or login) is blocked until it's set up. See [Two-factor authentication](#two-factor-authentication). |
 | IP detection | `REMOTE_ADDR` by default; can read `X-Forwarded-For`, `X-Real-IP`, `CF-Connecting-IP`, or `True-Client-IP` when the site is behind a proxy/CDN. The settings screen shows what each source currently reports. |
 | Updates | Self-hosted updates from `wordpress.level-cdn.com`, same as Level's other plugins. |

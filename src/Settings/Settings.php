@@ -95,6 +95,13 @@ class Settings {
 	}
 
 	/**
+	 * Whether the REST API's user endpoints are limited to users who can edit posts.
+	 */
+	public function disable_rest_users(): bool {
+		return $this->all()['disable_rest_users'];
+	}
+
+	/**
 	 * Whether two-factor authentication is required for editors and above.
 	 */
 	public function two_factor_required(): bool {

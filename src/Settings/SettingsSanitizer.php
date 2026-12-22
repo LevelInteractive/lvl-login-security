@@ -43,6 +43,7 @@ class SettingsSanitizer {
 		'block_unknown_users'        => false,
 		'ip_source'                  => 'REMOTE_ADDR',
 		'disable_xmlrpc'             => true,
+		'disable_rest_users'         => false,
 		// Two-factor authentication.
 		'two_factor_required'        => false,
 		'two_factor_totp'            => true,
@@ -74,6 +75,7 @@ class SettingsSanitizer {
 	public const BOOLEANS = array(
 		'block_unknown_users',
 		'disable_xmlrpc',
+		'disable_rest_users',
 		'two_factor_required',
 		'two_factor_totp',
 		'two_factor_email',

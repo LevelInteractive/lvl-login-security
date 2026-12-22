@@ -3,7 +3,7 @@
  * Plugin Name:       Level Login Security
  * Plugin URI:        https://level.agency
  * Description:       Stops brute force login attempts. Locks out IPs after repeated failed logins or unknown usernames, supports permanent blocks, and never locks out whitelisted IPs.
- * Version:           1.1.1
+ * Version:           1.2.0
  * Requires at least: 6.9
  * Requires PHP:      8.3
  * Author:            Mike Hennessie
@@ -25,7 +25,7 @@ if ( ! defined( 'WPINC' ) ) {
 	die;
 }
 
-define( 'LVL_LOGIN_SECURITY_VERSION', '1.1.1' );
+define( 'LVL_LOGIN_SECURITY_VERSION', '1.2.0' );
 define( 'LVL_LOGIN_SECURITY_FILE', __FILE__ );
 define( 'LVL_LOGIN_SECURITY_PATH', plugin_dir_path( __FILE__ ) );
 define( 'LVL_LOGIN_SECURITY_URL', plugin_dir_url( __FILE__ ) );

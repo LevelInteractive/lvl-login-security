@@ -116,6 +116,44 @@ function add_query_arg( $key, $value, string $url ): string { // phpcs:ignore
 	return $url . ( str_contains( $url, '?' ) ? '&' : '?' ) . $key . '=' . $value;
 }
 
+/**
+ * Current user capability stub: reads $GLOBALS['lvl_login_security_test_current_user_caps'].
+ *
+ * @param string $capability Capability.
+ */
+function current_user_can( string $capability ): bool { // phpcs:ignore
+	return in_array( $capability, $GLOBALS['lvl_login_security_test_current_user_caps'] ?? array(), true );
+}
+
+/**
+ * Minimal WP_Error stand-in.
+ */
+class WP_Error { // phpcs:ignore
+
+	/**
+	 * Constructor.
+	 *
+	 * @param string $code    Error code.
+	 * @param string $message Message.
+	 * @param mixed  $data    Error data.
+	 */
+	public function __construct( private string $code = '', private string $message = '', private mixed $data = '' ) {}
+
+	/**
+	 * Error code.
+	 */
+	public function get_error_code(): string {
+		return $this->code;
+	}
+
+	/**
+	 * Error data.
+	 */
+	public function get_error_data(): mixed {
+		return $this->data;
+	}
+}
+
 require dirname( __DIR__ ) . '/vendor/autoload.php';
 
 /**

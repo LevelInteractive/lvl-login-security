@@ -340,6 +340,23 @@ $tab_items = array(
 
 			<div class="lvl-ls-card">
 				<div class="lvl-ls-card__header">
+					<h2 class="lvl-ls-card__title"><?php esc_html_e( 'User REST endpoints', 'lvl-login-security' ); ?></h2>
+					<p class="lvl-ls-card__description"><?php esc_html_e( 'WordPress publicly lists authors at /wp-json/wp/v2/users, which gives attackers usernames to try.', 'lvl-login-security' ); ?></p>
+				</div>
+				<div class="lvl-ls-card__body">
+					<label class="lvl-ls-toggle">
+						<input type="checkbox" class="lvl-ls-toggle__input" name="disable_rest_users" value="1" <?php checked( $settings['disable_rest_users'] ); ?>>
+						<span class="lvl-ls-toggle__track" aria-hidden="true"><span class="lvl-ls-toggle__thumb"></span></span>
+						<span class="lvl-ls-toggle__text">
+							<strong><?php esc_html_e( 'Disable user REST endpoints', 'lvl-login-security' ); ?></strong>
+							<span class="lvl-ls-field__help"><?php esc_html_e( 'Logged-in users who can edit posts keep access, because the block editor needs it. Leave this off if a front end or app reads author details from the REST API.', 'lvl-login-security' ); ?></span>
+						</span>
+					</label>
+				</div>
+			</div>
+
+			<div class="lvl-ls-card">
+				<div class="lvl-ls-card__header">
 					<h2 class="lvl-ls-card__title"><?php esc_html_e( 'IP address detection', 'lvl-login-security' ); ?></h2>
 					<p class="lvl-ls-card__description"><?php esc_html_e( 'Where to read the visitor\'s IP from. Only choose a proxy header if your site is behind that proxy, because visitors can forge these headers otherwise.', 'lvl-login-security' ); ?></p>
 				</div>
